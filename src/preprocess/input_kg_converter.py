@@ -232,8 +232,8 @@ class InputKGConverter:
         node2idx: dict[str, int],
         triple2edge_idx: dict[tuple[str, str, str], int],
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
-        prune_cls_target = int(self.cls2idx.get("-1", len(self.cls2idx)))
-        prune_rel_target = int(self.rel2idx.get("-1", len(self.rel2idx)))
+        prune_cls_target = int(self.cls2idx.get("-1", self.cls2idx.get(-1, len(self.cls2idx) - 1)))
+        prune_rel_target = int(self.rel2idx.get("-1", self.rel2idx.get(-1, len(self.rel2idx) - 1)))
 
         # 1. Node Annotations: (input_kg_node_idx, schema_class_idx)
         node_pairs = set()
@@ -248,7 +248,14 @@ class InputKGConverter:
                 target_cls = prune_cls_target
             else:
                 str_cls = str(cls_idx)
-                target_cls = int(self.cls2idx.get(str_cls, prune_cls_target))
+                if str_cls in self.cls2idx:
+                    target_cls = int(self.cls2idx[str_cls])
+                elif cls_idx in self.cls2idx:
+                    target_cls = int(self.cls2idx[cls_idx])
+                elif str_cls.isdigit() and int(str_cls) in self.cls2idx:
+                    target_cls = int(self.cls2idx[int(str_cls)])
+                else:
+                    target_cls = prune_cls_target
 
             node_pairs.add((node_idx, target_cls))
 
@@ -290,7 +297,14 @@ class InputKGConverter:
                 comp_id = self.tuple2comp.get(key)
                 if comp_id is not None:
                     str_comp = str(comp_id)
-                    target_rel = int(self.rel2idx.get(str_comp, prune_rel_target))
+                    if str_comp in self.rel2idx:
+                        target_rel = int(self.rel2idx[str_comp])
+                    elif comp_id in self.rel2idx:
+                        target_rel = int(self.rel2idx[comp_id])
+                    elif str_comp.isdigit() and int(str_comp) in self.rel2idx:
+                        target_rel = int(self.rel2idx[int(str_comp)])
+                    else:
+                        target_rel = prune_rel_target
                 else:
                     target_rel = prune_rel_target
 
@@ -306,6 +320,21 @@ class InputKGConverter:
         edge_annot_df = pd.DataFrame(
             sorted_edge_pairs, columns=["input_kg_edge_idx", "schema_relation_idx"]
         )
+
+        # STRICT VALIDATION ASSERTIONS
+        if len(node2idx) > 0:
+            assert node_annot_df["input_kg_node_idx"].min() >= 0, "Negative input_kg_node_idx found"
+            assert node_annot_df["input_kg_node_idx"].max() < len(node2idx), "input_kg_node_idx exceeds num_nodes"
+            assert node_annot_df["schema_class_idx"].min() >= 0, "Negative schema_class_idx found"
+            assert node_annot_df["schema_class_idx"].max() <= prune_cls_target, f"schema_class_idx exceeds max class idx {prune_cls_target}"
+            assert not node_annot_df.isnull().any().any(), "NaN found in node annotations"
+
+        if len(triple2edge_idx) > 0:
+            assert edge_annot_df["input_kg_edge_idx"].min() >= 0, "Negative input_kg_edge_idx found"
+            assert edge_annot_df["input_kg_edge_idx"].max() < len(triple2edge_idx), "input_kg_edge_idx exceeds num_edges"
+            assert edge_annot_df["schema_relation_idx"].min() >= 0, "Negative schema_relation_idx found"
+            assert edge_annot_df["schema_relation_idx"].max() <= prune_rel_target, f"schema_relation_idx exceeds max relation idx {prune_rel_target}"
+            assert not edge_annot_df.isnull().any().any(), "NaN found in edge annotations"
 
         return node_annot_df, edge_annot_df
 

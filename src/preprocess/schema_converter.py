@@ -102,19 +102,35 @@ class SchemaConverter:
 
     def _normalize_items(self, raw_data) -> list[dict]:
         if isinstance(raw_data, list):
-            return raw_data
+            items = []
+            for elem in raw_data:
+                if isinstance(elem, dict):
+                    # Check if it's {"cls_7": {"name": 7, ...}}
+                    if len(elem) == 1 and not any(k in elem for k in ("idx", "name", ParameterKeys.COMPONENT_ID, "itemLabel", "label")):
+                        k, v = next(iter(elem.items()))
+                        if isinstance(v, dict):
+                            idx_val = v.get("idx", v.get("name", k))
+                            items.append({"idx": int(idx_val) if str(idx_val).lstrip('-').isdigit() else idx_val, **v})
+                        else:
+                            items.append({"idx": int(k) if str(k).lstrip('-').isdigit() else k, "value": v})
+                    else:
+                        idx_val = elem.get("idx", elem.get("name", elem.get(ParameterKeys.COMPONENT_ID)))
+                        items.append({"idx": int(idx_val) if str(idx_val).lstrip('-').isdigit() else idx_val, **elem})
+                else:
+                    items.append({"idx": int(elem) if str(elem).lstrip('-').isdigit() else elem})
+            return items
         if isinstance(raw_data, dict):
             items = []
             for k, v in raw_data.items():
                 if isinstance(v, dict):
-                    idx_val = v.get("idx", k)
-                    items.append({"idx": int(idx_val) if str(idx_val).isdigit() else idx_val, **v})
+                    idx_val = v.get("idx", v.get("name", k))
+                    items.append({"idx": int(idx_val) if str(idx_val).lstrip('-').isdigit() else idx_val, **v})
                 else:
-                    items.append({"idx": int(k) if str(k).isdigit() else k, "value": v})
+                    items.append({"idx": int(k) if str(k).lstrip('-').isdigit() else k, "value": v})
             return items
         raise ValueError(f"Unsupported data format: {type(raw_data)}")
 
-    def process_classes(self) -> tuple[pd.DataFrame, dict[int, int], dict[str, dict]]:
+    def process_classes(self) -> tuple[pd.DataFrame, dict[any, int], dict[str, dict]]:
         if isinstance(self.node_type_info, dict):
             items = []
             for k, v in self.node_type_info.items():
@@ -124,14 +140,27 @@ class SchemaConverter:
                     elif k in self.node_types:
                         cls_idx = self.node_types[k].get(ParameterKeys.CLS_IDX, k)
                     else:
-                        cls_idx = int(k) if str(k).isdigit() else k
-                    items.append({"idx": int(cls_idx) if str(cls_idx).isdigit() else cls_idx, **v})
+                        cls_idx = int(k) if str(k).lstrip('-').isdigit() else k
+                    items.append({"idx": int(cls_idx) if str(cls_idx).lstrip('-').isdigit() else cls_idx, **v})
                 else:
-                    items.append({"idx": int(k) if str(k).isdigit() else k, "value": v})
+                    items.append({"idx": int(k) if str(k).lstrip('-').isdigit() else k, "value": v})
         else:
             items = self._normalize_items(self.node_type_info)
 
-        items_sorted = sorted(items, key=lambda x: int(x["idx"]) if str(x["idx"]).isdigit() else str(x["idx"]))
+        # Exclude any pre-existing prune node (-1) from initial items to place it at index K
+        valid_items = [item for item in items if str(item.get("idx")) != "-1" and item.get("idx") != -1]
+        seen_idxs = set()
+        unique_items = []
+        for item in valid_items:
+            idx = item["idx"]
+            if idx not in seen_idxs:
+                seen_idxs.add(idx)
+                unique_items.append(item)
+
+        items_sorted = sorted(
+            unique_items,
+            key=lambda x: int(x["idx"]) if str(x["idx"]).lstrip('-').isdigit() else str(x["idx"]),
+        )
 
         class_rows = []
         cls2idx = {}
@@ -142,10 +171,12 @@ class SchemaConverter:
             cls_id = f"class_{cls_idx}"
             cls2idx[cls_idx] = i
             cls2idx[str(cls_idx)] = i
+            if str(cls_idx).isdigit():
+                cls2idx[int(cls_idx)] = i
             class_rows.append({"idx": i, "class": cls_idx})
             prop_data = {
-                "label": item.get("itemLabel", f"Class {cls_idx}"),
-                "description": item.get("itemDescription", "-"),
+                "label": item.get("itemLabel", item.get("label", f"Class {cls_idx}")),
+                "description": item.get("itemDescription", item.get("comment", item.get("description", "-"))),
                 "cls_idx": cls_idx,
                 "idx": i,
             }
@@ -153,7 +184,7 @@ class SchemaConverter:
             if str(cls_idx) != str(i):
                 class_properties[f"class_{i}"] = prop_data
 
-        # Explicit Prune Node class
+        # Explicit Prune Node class placed at index K = len(items_sorted)
         prune_row_idx = len(items_sorted)
         cls2idx[-1] = prune_row_idx
         cls2idx["-1"] = prune_row_idx
@@ -170,9 +201,21 @@ class SchemaConverter:
         class_df = pd.DataFrame(class_rows)
         return class_df, cls2idx, class_properties
 
-    def process_relations(self) -> tuple[pd.DataFrame, dict[int, int], dict[str, dict]]:
+    def process_relations(self) -> tuple[pd.DataFrame, dict[any, int], dict[str, dict]]:
         items = self._normalize_items(self.edge_type_info)
-        items_sorted = sorted(items, key=lambda x: int(x["idx"]) if str(x["idx"]).isdigit() else str(x["idx"]))
+        valid_items = [item for item in items if str(item.get("idx")) != "-1" and item.get("idx") != -1]
+        seen_idxs = set()
+        unique_items = []
+        for item in valid_items:
+            idx = item["idx"]
+            if idx not in seen_idxs:
+                seen_idxs.add(idx)
+                unique_items.append(item)
+
+        items_sorted = sorted(
+            unique_items,
+            key=lambda x: int(x["idx"]) if str(x["idx"]).lstrip('-').isdigit() else str(x["idx"]),
+        )
 
         rel_rows = []
         rel2idx = {}
@@ -183,10 +226,12 @@ class SchemaConverter:
             rel_id = f"rel_{comp_id}"
             rel2idx[comp_id] = i
             rel2idx[str(comp_id)] = i
+            if str(comp_id).isdigit():
+                rel2idx[int(comp_id)] = i
             rel_rows.append({"idx": i, "relation": comp_id})
             prop_data = {
-                "label": item.get("itemLabel", f"Relation {comp_id}"),
-                "description": item.get("itemDescription", "-"),
+                "label": item.get("itemLabel", item.get("label", f"Relation {comp_id}")),
+                "description": item.get("itemDescription", item.get("comment", item.get("description", "-"))),
                 "component_id": comp_id,
                 "idx": i,
             }
@@ -194,7 +239,7 @@ class SchemaConverter:
             if str(comp_id) != str(i):
                 rel_properties[f"rel_{i}"] = prop_data
 
-        # Explicit Prune Edge relation
+        # Explicit Prune Edge relation placed at index M = len(items_sorted)
         prune_row_idx = len(items_sorted)
         rel2idx[-1] = prune_row_idx
         rel2idx["-1"] = prune_row_idx
@@ -213,9 +258,9 @@ class SchemaConverter:
 
     def process_links(
         self,
-        cls2idx: dict[int, int],
-        rel2idx: dict[int, int],
-    ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, int], dict[int, list[int]]]:
+        cls2idx: dict[any, int],
+        rel2idx: dict[any, int],
+    ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, int], dict[any, list[int]]]:
         head_links = []
         tail_links = []
         tuple2comp = {}
@@ -239,6 +284,7 @@ class SchemaConverter:
             tail_cls = sample_et[2]
 
             comp2tuple[comp_id] = [head_cls, tail_cls]
+            comp2tuple[str(comp_id)] = [head_cls, tail_cls]
 
             # Register all (head, pid, tail) mappings to this component
             for et in edge_types:
@@ -246,12 +292,15 @@ class SchemaConverter:
                 tuple2comp[key] = comp_id
 
             # Add links if endpoints exist in the converted Class and Relation entities
-            if comp_id in rel2idx:
-                r_idx = rel2idx[comp_id]
-                if head_cls in cls2idx:
-                    head_links.append({"h": cls2idx[head_cls], "t": r_idx})
-                if tail_cls in cls2idx:
-                    tail_links.append({"h": r_idx, "t": cls2idx[tail_cls]})
+            r_idx = rel2idx.get(comp_id, rel2idx.get(str(comp_id)))
+            h_idx = cls2idx.get(head_cls, cls2idx.get(str(head_cls)))
+            t_idx = cls2idx.get(tail_cls, cls2idx.get(str(tail_cls)))
+
+            if r_idx is not None:
+                if h_idx is not None:
+                    head_links.append({"h": h_idx, "t": r_idx})
+                if t_idx is not None:
+                    tail_links.append({"h": r_idx, "t": t_idx})
 
         # If edge_component_mapping exists, ensure complete triple-to-comp mapping
         if self.edge_component_mapping:
@@ -265,10 +314,13 @@ class SchemaConverter:
                         tuple2comp[key] = comp_id
 
         # Add prune relation link: Prune Node -> Prune Rel -> Prune Node
-        if -1 in cls2idx and -1 in rel2idx:
-            head_links.append({"h": cls2idx[-1], "t": rel2idx[-1]})
-            tail_links.append({"h": rel2idx[-1], "t": cls2idx[-1]})
+        prune_h = cls2idx.get(-1, cls2idx.get("-1"))
+        prune_r = rel2idx.get(-1, rel2idx.get("-1"))
+        if prune_h is not None and prune_r is not None:
+            head_links.append({"h": prune_h, "t": prune_r})
+            tail_links.append({"h": prune_r, "t": prune_h})
             comp2tuple[-1] = [-1, -1]
+            comp2tuple["-1"] = [-1, -1]
 
         head_df = pd.DataFrame(head_links).drop_duplicates() if head_links else pd.DataFrame(columns=["h", "t"])
         tail_df = pd.DataFrame(tail_links).drop_duplicates() if tail_links else pd.DataFrame(columns=["h", "t"])
