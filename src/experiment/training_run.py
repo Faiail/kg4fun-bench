@@ -14,6 +14,7 @@ from torch.utils.data import Dataset, DataLoader
 import os
 import torch
 from tqdm import tqdm
+from copy import deepcopy
 
 
 class TrainingRun(Run):
@@ -102,13 +103,17 @@ class TrainingRun(Run):
         criterion_parameters = self.parameters.get(ParameterKeys.CRITERION, None)
         criterion_name = criterion_parameters.get(ParameterKeys.NAME)
         criterion_cfg = criterion_parameters.get(ParameterKeys.CFG, {})
-        self.criterion = loss_pkg.__dict__[criterion_name](**criterion_cfg).to(self.device)
+        self.criterion = loss_pkg.__dict__[criterion_name](**criterion_cfg).to(
+            self.device
+        )
 
     def _init_cosine_scheduler_params(self, params) -> schedulers.LambdaLR:
         # get total steps
         total_steps = self.num_epochs * len(self.train_loader)
         params.update({"num_training_steps": total_steps})
-        params.update({"num_warmup_steps": self.num_warmup_epochs * len(self.train_loader)})
+        params.update(
+            {"num_warmup_steps": self.num_warmup_epochs * len(self.train_loader)}
+        )
         return params
 
     def _init_scheduler(self):
@@ -131,7 +136,8 @@ class TrainingRun(Run):
         optimizer_name = optimizer_prameters.get(ParameterKeys.NAME)
         optimizer_cfg = optimizer_prameters.get(ParameterKeys.CFG, dict())
         self.optimizer = torch.optim.__dict__[optimizer_name](
-            params=list(self.model.parameters()) + list(self.criterion.parameters()), **optimizer_cfg
+            params=list(self.model.parameters()) + list(self.criterion.parameters()),
+            **optimizer_cfg,
         )
 
     def _init_early_stop(self):
@@ -190,6 +196,19 @@ class TrainingRun(Run):
             total=len(loader),
             desc=desc,
         )
+
+    def rebuild_metrics(self, num_classes: int) -> MetricCollection:
+        metric_parameters = deepcopy(self.parameters.get(ParameterKeys.METRICS))
+        for metric in metric_parameters:
+            if (
+                "num_classes"
+                in metric_parameters[metric].get(ParameterKeys.CFG, dict()).keys()
+            ):
+                metric_parameters[metric][ParameterKeys.CFG][
+                    "num_classes"
+                ] = num_classes
+        self.parameters[ParameterKeys.METRICS] = metric_parameters
+        self._init_metrics()
 
     def update_bar(self, bar, loss, **kwargs):
         if not self.pbar:
