@@ -16,8 +16,8 @@ class GraphEdgeDataset(Dataset):
     def __getitem__(self, index):
         input_edge, target_rel = self.dataset.iloc[index].tolist()
         return {
-            BatchKeys.INPUT: int(input_edge),
-            BatchKeys.SCHEMA: int(target_rel),
+            BatchKeys.INPUT: input_edge,
+            BatchKeys.SCHEMA: target_rel,
         }
 
     def __len__(self):

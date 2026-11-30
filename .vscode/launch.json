@@ -109,12 +109,20 @@
             "args": ["experiment", "--parameters", "configs/experiment/text/complete/dataset1/hybrid/cross_bert.yaml", "--cls", "SharedCrossTextCompleteRun"]
         },
         {
-            "name": "Shared GNN",
+            "name": "Shared Node GNN",
             "type": "debugpy",
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
             "args": ["experiment", "--parameters", "configs/experiment/gnn/node/dataset1/hybrid/shared_gat.yaml", "--cls", "SharedGraphSingleItemRun"]
+        },
+        {
+            "name": "Shared Edge GNN",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "main.py",
+            "console": "integratedTerminal",
+            "args": ["experiment", "--parameters", "configs/experiment/gnn/edge/dataset1/hybrid/shared_graphsage.yaml", "--cls", "SharedGraphSingleItemRun"]
         }
     ]
 }

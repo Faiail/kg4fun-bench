@@ -1,3 +1,4 @@
 from .graph_node_dataset import GraphNodeDataset
 from .val_graph_node_dataset import ValGraphNodeDataset
 from .graph_edge_dataset import GraphEdgeDataset
+from .val_graph_edge_dataset import ValGraphEdgeDataset
