@@ -114,7 +114,7 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/gnn/node/dataset2/hybrid/shared_transformer.yaml", "--cls", "SharedGraphSingleItemRun"]
+            "args": ["experiment", "--parameters", "configs/experiment/gnn/node/dataset1/hybrid/shared_gat.yaml", "--cls", "SharedGraphSingleItemRun"]
         }
     ]
 }

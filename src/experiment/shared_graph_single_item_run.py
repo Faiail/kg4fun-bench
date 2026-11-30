@@ -140,7 +140,7 @@ class SharedGraphSingleItemRun(TrainingRun):
         )
         self.rebuild_metrics(self.test_loader.dataset.num_classes)
         self.model.eval()
-        kgs = self.val_loader.dataset.get_graphs()
+        kgs = self.test_loader.dataset.get_graphs()
         input_kg, schema_kg = kgs.get(BatchKeys.INPUT).to(self.device), kgs.get(
             BatchKeys.SCHEMA
         ).to(self.device)
