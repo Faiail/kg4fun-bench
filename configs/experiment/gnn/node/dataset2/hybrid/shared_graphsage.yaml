@@ -47,7 +47,7 @@ loader:
   drop_last: False
   num_workers: 8
 model:
-  name: SharedNodeModel
+  name: SharedGraphModel
   config:
     gnn_name: GraphSAGE
     gnn_params:

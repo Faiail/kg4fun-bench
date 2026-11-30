@@ -1,1 +1,1 @@
-from .shared_node_model import SharedNodeModel
+from .shared_graph_model import SharedGraphModel

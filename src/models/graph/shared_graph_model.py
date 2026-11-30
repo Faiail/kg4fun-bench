@@ -6,7 +6,7 @@ from src.models.utils import ReturnKeys
 import torch
 
 
-class SharedNodeModel(torch.nn.Module):
+class SharedGraphModel(torch.nn.Module):
     def __init__(
         self,
         gnn_name: str,
