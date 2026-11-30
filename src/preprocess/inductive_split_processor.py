@@ -115,12 +115,13 @@ class InductiveSplitProcessor:
         nodes_subset.extend([n for n in self.nodes if n[ParameterKeys.CLS_IDX] == -1 and n[ParameterKeys.QID] in target_minus_one_qids])
         valid_qids = {n[ParameterKeys.QID] for n in nodes_subset}
         
-        # Edges
+        # Edges (allow -1 prune classes as endpoints so out-of-domain edges are included)
+        allowed_edge_classes = target_schema_nodes.union({-1})
         edges_subset = [
             e for e in self.all_edges 
             if e[ParameterKeys.HEAD_QID] in valid_qids and e[ParameterKeys.TAIL_QID] in valid_qids
-               and e[ParameterKeys.EDGE_TYPE][ParameterKeys.HEAD_CLS] in target_schema_nodes
-               and e[ParameterKeys.EDGE_TYPE][ParameterKeys.TAIL_CLS] in target_schema_nodes
+               and e[ParameterKeys.EDGE_TYPE][ParameterKeys.HEAD_CLS] in allowed_edge_classes
+               and e[ParameterKeys.EDGE_TYPE][ParameterKeys.TAIL_CLS] in allowed_edge_classes
         ]
         
         # Save filtered schemas

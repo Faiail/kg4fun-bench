@@ -107,6 +107,14 @@
             "program": "main.py",
             "console": "integratedTerminal",
             "args": ["experiment", "--parameters", "configs/experiment/text/complete/dataset1/hybrid/cross_bert.yaml", "--cls", "SharedCrossTextCompleteRun"]
+        },
+        {
+            "name": "Shared GNN",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "main.py",
+            "console": "integratedTerminal",
+            "args": ["experiment", "--parameters", "configs/experiment/gnn/node/dataset2/hybrid/shared_transformer.yaml", "--cls", "SharedGraphSingleItemRun"]
         }
     ]
 }
