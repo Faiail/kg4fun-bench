@@ -20,7 +20,7 @@ class ValGraphNodeDataset(Dataset):
         self.schema_node_mapping = pd.read_csv(schema_node_mapping, index_col=0)
         self.input_kg = KG4FUNGraph(**input_kg_params)[0]
         self.schema_kg = KG4FUNGraph(**schema_kg_params)[0]
-        self.num_classes = self.annotations[self.annotations.columns[1]].values.max().item() + 1
+        self.num_classes = len(self.schema_node_mapping)
 
     def __len__(self):
         return len(self.annotations)

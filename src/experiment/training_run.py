@@ -109,11 +109,14 @@ class TrainingRun(Run):
 
     def _init_cosine_scheduler_params(self, params) -> schedulers.LambdaLR:
         # get total steps
+        params = dict(params)
         total_steps = self.num_epochs * len(self.train_loader)
-        params.update({"num_training_steps": total_steps})
-        params.update(
-            {"num_warmup_steps": self.num_warmup_epochs * len(self.train_loader)}
-        )
+        params["num_training_steps"] = total_steps
+        if "warmup_ratio" in params:
+            warmup_ratio = float(params.pop("warmup_ratio"))
+            params["num_warmup_steps"] = int(total_steps * warmup_ratio)
+        else:
+            params["num_warmup_steps"] = self.num_warmup_epochs * len(self.train_loader)
         return params
 
     def _init_scheduler(self):

@@ -51,7 +51,6 @@ class SharedGraphModel(torch.nn.Module):
             x=input_x,
             edge_index=input_edges,
         )
-        # fix with normalization
         schema_kg_node_embeddings = self.model(
             x=schema_x,
             edge_index=schema_edges,

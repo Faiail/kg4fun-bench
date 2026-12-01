@@ -1,5 +1,6 @@
 from torch_geometric.data import InMemoryDataset
 from torch_geometric.data import HeteroData
+from torch_geometric.transforms import ToUndirected
 from src.utils.strenum import StrEnum
 from safetensors.torch import load_file
 import torch
@@ -68,4 +69,5 @@ class KG4FUNGraph(InMemoryDataset):
         data = HeteroData()
         data = self.add_nodes(data)
         data = self.add_edges(data)
+        data = ToUndirected()(data)
         torch.save(self.collate([data]), self.processed_paths[0])
