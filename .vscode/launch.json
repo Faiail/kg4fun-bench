@@ -10,7 +10,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["preprocess", "--parameters", "configs/preprocess/ontomap/dataset1/dataset1_setting2_test/alignment.yaml", "--cls", "OntomapKG4FUNAlignmentProcessor"]
+            "args": [
+                "preprocess",
+                "--parameters",
+                "configs/preprocess/ontomap/dataset1/dataset1_setting2_test/alignment.yaml",
+                "--cls",
+                "OntomapKG4FUNAlignmentProcessor"
+            ]
         },
         {
             "name": "Run Ontomap",
@@ -18,7 +24,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/ontomap/icv.yaml", "--cls", "OntomapRun"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/ontomap/icv.yaml",
+                "--cls",
+                "OntomapRun"
+            ]
         },
         {
             "name": "Dataset Split",
@@ -26,7 +38,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["preprocess", "--parameters", "configs/preprocess/splits/dataset1.yaml", "--cls", "InductiveSplitProcessor"]
+            "args": [
+                "preprocess",
+                "--parameters",
+                "configs/preprocess/splits/dataset1.yaml",
+                "--cls",
+                "InductiveSplitProcessor"
+            ]
         },
         {
             "name": "Ontomap Experiment Launch",
@@ -34,7 +52,15 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/ontomap/dataset1/hybrid/naiv_conv_oaei.yaml", "--cls", "OntomapRun", "--seed", "42"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/ontomap/dataset1/hybrid/naiv_conv_oaei.yaml",
+                "--cls",
+                "OntomapRun",
+                "--seed",
+                "42"
+            ]
         },
         {
             "name": "LogMap Experiment",
@@ -42,7 +68,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/logmap/dataset1/inductive.yaml", "--cls", "LogmapRun"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/logmap/dataset1/inductive.yaml",
+                "--cls",
+                "LogmapRun"
+            ]
         },
         {
             "name": "Dedicated TextRun Experiment",
@@ -50,7 +82,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/text/node/dataset1/hybrid/dedicated_bert.yaml", "--cls", "DedicatedTextSingleItemRun"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/text/node/dataset1/hybrid/dedicated_bert.yaml",
+                "--cls",
+                "DedicatedTextSingleItemRun"
+            ]
         },
         {
             "name": "Shared TextRun Experiment",
@@ -58,7 +96,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/text/edge/dataset1/hybrid/shared_bert.yaml", "--cls", "SharedTextSingleItemRun"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/text/edge/dataset1/hybrid/shared_bert.yaml",
+                "--cls",
+                "SharedTextSingleItemRun"
+            ]
         },
         {
             "name": "Optuna",
@@ -66,7 +110,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["optimize", "--parameters", "configs/experiment/text/test/optimize.yaml", "--cls", "OptunaOptimizer"]
+            "args": [
+                "optimize",
+                "--parameters",
+                "configs/experiment/text/test/optimize.yaml",
+                "--cls",
+                "OptunaOptimizer"
+            ]
         },
         {
             "name": "Complete Shared",
@@ -74,7 +124,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/text/complete/dataset1/hybrid/shared_bert.yaml", "--cls", "SharedTextCompleteRun"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/text/complete/dataset1/hybrid/shared_bert.yaml",
+                "--cls",
+                "SharedTextCompleteRun"
+            ]
         },
         {
             "name": "Complete Dedicated",
@@ -82,7 +138,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/text/complete/dataset1/hybrid/dedicated_bert.yaml", "--cls", "DedicatedTextCompleteRun"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/text/complete/dataset1/hybrid/dedicated_bert.yaml",
+                "--cls",
+                "DedicatedTextCompleteRun"
+            ]
         },
         {
             "name": "Cross Node",
@@ -90,7 +152,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/text/node/dataset1/hybrid/cross_bert.yaml", "--cls", "SharedCrossTextSingleItemRun"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/text/node/dataset1/hybrid/cross_bert.yaml",
+                "--cls",
+                "SharedCrossTextSingleItemRun"
+            ]
         },
         {
             "name": "Cross Edge",
@@ -98,7 +166,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/text/edge/dataset1/hybrid/cross_bert.yaml", "--cls", "SharedCrossTextSingleItemRun"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/text/edge/dataset1/hybrid/cross_bert.yaml",
+                "--cls",
+                "SharedCrossTextSingleItemRun"
+            ]
         },
         {
             "name": "Cross Complete",
@@ -106,7 +180,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/text/complete/dataset1/hybrid/cross_bert.yaml", "--cls", "SharedCrossTextCompleteRun"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/text/complete/dataset1/hybrid/cross_bert.yaml",
+                "--cls",
+                "SharedCrossTextCompleteRun"
+            ]
         },
         {
             "name": "Shared Node GNN",
@@ -114,7 +194,13 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/gnn/node/dataset1/hybrid/shared_gat.yaml", "--cls", "SharedGraphSingleItemRun"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/gnn/node/dataset1/hybrid/shared_gat.yaml",
+                "--cls",
+                "SharedGraphSingleItemRun"
+            ]
         },
         {
             "name": "Shared Edge GNN",
@@ -122,7 +208,27 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": ["experiment", "--parameters", "configs/experiment/gnn/edge/dataset1/hybrid/shared_graphsage.yaml", "--cls", "SharedGraphSingleItemRun"]
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/gnn/edge/dataset1/hybrid/shared_graphsage.yaml",
+                "--cls",
+                "SharedGraphSingleItemRun"
+            ]
+        },
+        {
+            "name": "Shared Complete GNN",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "main.py",
+            "console": "integratedTerminal",
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/gnn/complete/dataset1/hybrid/shared_gat.yaml",
+                "--cls",
+                "SharedGraphCompleteRun"
+            ]
         }
     ]
 }
