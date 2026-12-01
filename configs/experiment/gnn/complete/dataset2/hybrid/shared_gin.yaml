@@ -1,0 +1,150 @@
+general:
+  out_dir: &out_dir models/gnn/complete/shared_gin/dataset2/hybrid
+  pbar: True
+  num_epochs: 150
+  warmup: 10
+  metric_mult: -1
+  metric_to_watch: f1
+  device: cuda
+  seed: 42
+data:
+  train:
+    name: GraphCompleteDataset
+    config:
+      node_annotations: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/annotations/node_annotations.csv
+      edge_annotations: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/annotations/edge_annotations.csv
+      head_rel: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/links/Node__head__Edge.csv
+      tail_rel: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/links/Edge__tail__Node.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg
+        feat_root: &feat_root bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/schema
+        feat_root: *feat_root
+  val:
+    name: &val_data_cls ValGraphCompleteDataset
+    config:
+      node_annotations: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/annotations/node_annotations.csv
+      edge_annotations: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/annotations/edge_annotations.csv
+      head_rel: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/links/Node__head__Edge.csv
+      tail_rel: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/links/Edge__tail__Node.csv
+      input_node_mapping: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/entities/Node.csv
+      input_edge_mapping: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/entities/Edge.csv
+      schema_node_mapping: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/schema/entities/Class.csv
+      schema_edge_mapping: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/schema/entities/Relation.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg
+        feat_root: *feat_root
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/schema
+        feat_root: *feat_root
+  test:
+    name: *val_data_cls
+    config:
+      node_annotations: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/annotations/node_annotations.csv
+      edge_annotations: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/annotations/edge_annotations.csv
+      head_rel: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/links/Node__head__Edge.csv
+      tail_rel: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/links/Edge__tail__Node.csv
+      input_node_mapping: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/entities/Node.csv
+      input_edge_mapping: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/entities/Edge.csv
+      schema_node_mapping: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/schema/entities/Class.csv
+      schema_edge_mapping: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/schema/entities/Relation.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg
+        feat_root: *feat_root
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/schema
+        feat_root: *feat_root
+loader:
+  batch_size: 512
+  shuffle: True
+  drop_last: False
+  num_workers: 8
+model:
+  name: SharedGraphCompleteModel
+  config:
+    gnn_name: GIN
+    gnn_params:
+      in_channels: -1
+      hidden_channels: 512
+      out_channels: 512
+      num_layers: 2
+      dropout: 0.2
+      norm: LayerNorm
+      norm_kwargs:
+        mode: node
+      jk: max
+    input_kg_node_t: Node
+    input_kg_rel_t: Edge
+    schema_kg_node_t: Class
+    schema_kg_rel_t: Relation
+    aggr: mean
+criterion:
+  name: CompleteLoss
+  config:
+    keys:
+      - head
+      - rel
+      - tail
+    base_loss_name: InfoNCELoss
+    base_loss_kwargs:
+      temperature: 0.045
+      learnable: True
+    alphas:
+      head: 0.5
+      tail: 0.5
+      rel: 1.0
+optimizer:
+  name: AdamW
+  config:
+    lr: 1e-3
+    weight_decay: 1e-4
+early_stop:
+  name: EarlyStopping
+  config:
+    verbose: True
+    patience: 10
+    path: model.pt
+scheduler:
+  name: HuggingFaceCosineScheduler
+  config:
+    warmup_ratio: 0.08
+metrics:
+  nodes:
+    precision:
+      name: Precision
+      config:
+        average: macro
+        task: &task multiclass
+        num_classes: 105
+    recall:
+      name: Recall
+      config:
+        average: macro
+        task: *task
+        num_classes: 105
+    f1:
+      name: F1Score
+      config:
+        average: macro
+        task: *task
+        num_classes: 105
+  edges:
+    precision:
+      name: Precision
+      config:
+        average: macro
+        task: *task
+        num_classes: 1855
+    recall:
+      name: Recall
+      config:
+        average: macro
+        task: *task
+        num_classes: 1855
+    f1:
+      name: F1Score
+      config:
+        average: macro
+        task: *task
+        num_classes: 1855

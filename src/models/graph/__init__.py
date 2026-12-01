@@ -1,1 +1,2 @@
 from .shared_graph_model import SharedGraphModel
+from .shared_complete_graph_model import SharedGraphCompleteModel

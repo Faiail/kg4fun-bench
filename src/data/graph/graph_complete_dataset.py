@@ -31,8 +31,8 @@ class GraphCompleteDataset(Dataset):
         input_edge, target_relation = self.edge_annotations.iloc[index].tolist()
         head_node = self.head_rel.loc[input_edge].item()
         tail_node = self.tail_rel.loc[input_edge].item()
-        head_cls = self.node_annotations[head_node].item()
-        tail_cls = self.node_annotations[tail_node].item()
+        head_cls = self.node_annotations.loc[head_node].item()
+        tail_cls = self.node_annotations.loc[tail_node].item()
 
         return {
             BatchKeys.INPUT: {
@@ -101,3 +101,6 @@ class GraphCompleteDataset(Dataset):
                 ),
             },
         }
+
+    def get_graphs(self) -> dict[str, HeteroData]:
+        return {BatchKeys.INPUT: self.input_kg, BatchKeys.SCHEMA: self.schema_kg}
