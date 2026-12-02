@@ -3,8 +3,11 @@ from torch_geometric.data import HeteroData
 from torch_geometric.transforms import ToUndirected
 from src.utils.strenum import StrEnum
 from safetensors.torch import load_file
+import socket
+import sys
 import torch
 import os
+import uuid
 import pandas as pd
 from src.data.utils import BatchKeys
 
@@ -19,6 +22,7 @@ class KG4FUNGraph(InMemoryDataset):
         self,
         root: str,
         feat_root: str,
+        force_reload: bool = False,
     ):
         self.feat_root = feat_root
         super().__init__(
@@ -27,9 +31,20 @@ class KG4FUNGraph(InMemoryDataset):
             pre_transform=None,
             pre_filter=None,
             log=True,
-            force_reload=True,
+            force_reload=force_reload,
         )
         self.data, self.slices = torch.load(self.processed_paths[0], weights_only=False)
+
+    def _process(self):
+        """Concurrency-safe _process: skips pre_transform/pre_filter writes on shared HPC/NFS."""
+        os.makedirs(self.processed_dir, exist_ok=True)
+        if not self.force_reload and os.path.exists(self.processed_paths[0]):
+            return
+        if self.log:
+            print("Processing...", file=sys.stderr)
+        self.process()
+        if self.log:
+            print("Done!", file=sys.stderr)
 
     @property
     def raw_file_names(self):
@@ -41,7 +56,7 @@ class KG4FUNGraph(InMemoryDataset):
 
     @property
     def processed_file_names(self):
-        return "none.pt"
+        return f"{self.feat_root}_undirected.pt"
 
     def download(self):
         return
@@ -70,4 +85,12 @@ class KG4FUNGraph(InMemoryDataset):
         data = self.add_nodes(data)
         data = self.add_edges(data)
         data = ToUndirected()(data)
-        torch.save(self.collate([data]), self.processed_paths[0])
+        target_path = self.processed_paths[0]
+        tmp_path = f"{target_path}.{socket.gethostname()}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
+        try:
+            torch.save(self.collate([data]), tmp_path)
+            os.replace(tmp_path, target_path)
+        except Exception:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+            raise
