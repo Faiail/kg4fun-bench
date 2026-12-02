@@ -1,6 +1,6 @@
 general:
   out_dir: &out_dir models/gnn/complete/shared_transformer/dataset2/hybrid
-  pbar: True
+  pbar: true
   num_epochs: 150
   warmup: 10
   metric_mult: -1
@@ -11,10 +11,14 @@ data:
   train:
     name: GraphCompleteDataset
     config:
-      node_annotations: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/annotations/node_annotations.csv
-      edge_annotations: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/annotations/edge_annotations.csv
-      head_rel: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/links/Node__head__Edge.csv
-      tail_rel: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/links/Edge__tail__Node.csv
+      node_annotations: 
+        data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/annotations/node_annotations.csv
+      edge_annotations: 
+        data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/annotations/edge_annotations.csv
+      head_rel: 
+        data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/links/Node__head__Edge.csv
+      tail_rel: 
+        data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/links/Edge__tail__Node.csv
       input_kg_params:
         root: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg
         feat_root: &feat_root bge_features
@@ -24,14 +28,22 @@ data:
   val:
     name: &val_data_cls ValGraphCompleteDataset
     config:
-      node_annotations: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/annotations/node_annotations.csv
-      edge_annotations: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/annotations/edge_annotations.csv
-      head_rel: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/links/Node__head__Edge.csv
-      tail_rel: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/links/Edge__tail__Node.csv
-      input_node_mapping: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/entities/Node.csv
-      input_edge_mapping: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/entities/Edge.csv
-      schema_node_mapping: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/schema/entities/Class.csv
-      schema_edge_mapping: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/schema/entities/Relation.csv
+      node_annotations: 
+        data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/annotations/node_annotations.csv
+      edge_annotations: 
+        data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/annotations/edge_annotations.csv
+      head_rel: 
+        data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/links/Node__head__Edge.csv
+      tail_rel: 
+        data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/links/Edge__tail__Node.csv
+      input_node_mapping: 
+        data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/entities/Node.csv
+      input_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/entities/Edge.csv
+      schema_node_mapping: 
+        data/raw/kg4fun/dataset2/splits/hybrid/val/graph/schema/entities/Class.csv
+      schema_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/hybrid/val/graph/schema/entities/Relation.csv
       input_kg_params:
         root: data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg
         feat_root: *feat_root
@@ -41,14 +53,22 @@ data:
   test:
     name: *val_data_cls
     config:
-      node_annotations: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/annotations/node_annotations.csv
-      edge_annotations: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/annotations/edge_annotations.csv
-      head_rel: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/links/Node__head__Edge.csv
-      tail_rel: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/links/Edge__tail__Node.csv
-      input_node_mapping: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/entities/Node.csv
-      input_edge_mapping: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/entities/Edge.csv
-      schema_node_mapping: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/schema/entities/Class.csv
-      schema_edge_mapping: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/schema/entities/Relation.csv
+      node_annotations: 
+        data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/annotations/node_annotations.csv
+      edge_annotations: 
+        data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/annotations/edge_annotations.csv
+      head_rel: 
+        data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/links/Node__head__Edge.csv
+      tail_rel: 
+        data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/links/Edge__tail__Node.csv
+      input_node_mapping: 
+        data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/entities/Node.csv
+      input_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/entities/Edge.csv
+      schema_node_mapping: 
+        data/raw/kg4fun/dataset2/splits/hybrid/test/graph/schema/entities/Class.csv
+      schema_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/hybrid/test/graph/schema/entities/Relation.csv
       input_kg_params:
         root: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg
         feat_root: *feat_root
@@ -56,9 +76,9 @@ data:
         root: data/raw/kg4fun/dataset2/splits/hybrid/test/graph/schema
         feat_root: *feat_root
 loader:
-  batch_size: 512
-  shuffle: True
-  drop_last: False
+  batch_size: 256
+  shuffle: true
+  drop_last: false
   num_workers: 8
 model:
   name: SharedGraphCompleteModel
@@ -66,33 +86,33 @@ model:
     gnn_name: TransformerGNN
     gnn_params:
       in_channels: [-1, -1]
-      hidden_channels: 512
-      out_channels: 512
+      hidden_channels: 768
+      out_channels: 768
       num_layers: 2
-      dropout: 0.2
-      heads: 4
-      concat: False
-      beta: True
+      dropout: 0.25
+      heads: 2
+      concat: false
+      beta: true
       norm: LayerNorm
       norm_kwargs:
         mode: node
-      jk: max
+      jk: cat
     input_kg_node_t: Node
     input_kg_rel_t: Edge
     schema_kg_node_t: Class
     schema_kg_rel_t: Relation
-    aggr: mean
+    aggr: max
 criterion:
   name: CompleteLoss
   config:
     keys:
-      - head
-      - rel
-      - tail
+    - head
+    - rel
+    - tail
     base_loss_name: InfoNCELoss
     base_loss_kwargs:
-      temperature: 0.045
-      learnable: True
+      temperature: 0.01
+      learnable: true
     alphas:
       head: 0.5
       tail: 0.5
@@ -100,18 +120,18 @@ criterion:
 optimizer:
   name: AdamW
   config:
-    lr: 1e-3
-    weight_decay: 1e-4
+    lr: 0.0005
+    weight_decay: 0.001
 early_stop:
   name: EarlyStopping
   config:
-    verbose: True
+    verbose: true
     patience: 10
     path: model.pt
 scheduler:
   name: HuggingFaceCosineScheduler
   config:
-    warmup_ratio: 0.08
+    warmup_ratio: 0.07
 metrics:
   nodes:
     precision:
