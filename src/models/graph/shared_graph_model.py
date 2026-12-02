@@ -16,6 +16,8 @@ class SharedGraphModel(torch.nn.Module):
         input_kg_node_t: str,
         schema_kg_node_t: str,
         aggr: str,
+        in_feat_dim: int = 768,
+        residual_alpha: float = 0.1,
     ) -> None:
         super().__init__()
         gnn = gnn_pkg.__dict__[gnn_name](**gnn_params)
@@ -26,6 +28,25 @@ class SharedGraphModel(torch.nn.Module):
         self.model = to_hetero(module=gnn, metadata=metadata, aggr=aggr)
         self.input_kg_node_t = input_kg_node_t
         self.schema_kg_node_t = schema_kg_node_t
+
+        out_channels = gnn_params.get("out_channels") or gnn_params["hidden_channels"]
+        self.in_feat_dim = in_feat_dim
+        self.out_channels = out_channels
+        self.skip_proj = self._build_skip_proj(in_feat_dim, out_channels)
+        self.gnn_alpha = torch.nn.Parameter(torch.tensor(float(residual_alpha)))
+
+    @staticmethod
+    def _build_skip_proj(in_dim: int, out_dim: int) -> torch.nn.Sequential:
+        linear = torch.nn.Linear(in_dim, out_dim)
+        if in_dim == out_dim:
+            torch.nn.init.eye_(linear.weight)
+            torch.nn.init.zeros_(linear.bias)
+        return torch.nn.Sequential(linear, torch.nn.LayerNorm(out_dim))
+
+    def _fuse(self, raw_x: torch.Tensor, gnn_h: torch.Tensor) -> torch.Tensor:
+        return torch.nn.functional.normalize(
+            self.skip_proj(raw_x) + self.gnn_alpha * gnn_h, p=2, dim=-1
+        )
 
     def _prepare_kg(self, kg: HeteroData) -> tuple[dict, dict]:
         x_dict = dict(kg.x_dict)
@@ -56,8 +77,14 @@ class SharedGraphModel(torch.nn.Module):
             edge_index=schema_edges,
         )
         return {
-            ReturnKeys.INPUT: torch.nn.functional.normalize(input_kg_node_embeddings[self.input_kg_node_t], p=2, dim=-1),
-            ReturnKeys.TARGET: torch.nn.functional.normalize(schema_kg_node_embeddings[self.schema_kg_node_t], p=2, dim=-1),
+            ReturnKeys.INPUT: self._fuse(
+                input_x[self.input_kg_node_t],
+                input_kg_node_embeddings[self.input_kg_node_t],
+            ),
+            ReturnKeys.TARGET: self._fuse(
+                schema_x[self.schema_kg_node_t],
+                schema_kg_node_embeddings[self.schema_kg_node_t],
+            ),
         }
 
     def encode(
@@ -74,6 +101,6 @@ class SharedGraphModel(torch.nn.Module):
             edge_index=edges,
         )
         if is_input_kg:
-            return torch.nn.functional.normalize(kg_embedding[self.input_kg_node_t], p=2, dim=-1)
+            return self._fuse(x[self.input_kg_node_t], kg_embedding[self.input_kg_node_t])
         if is_schema_kg:
-            return torch.nn.functional.normalize(kg_embedding[self.schema_kg_node_t], p=2, dim=-1)
+            return self._fuse(x[self.schema_kg_node_t], kg_embedding[self.schema_kg_node_t])

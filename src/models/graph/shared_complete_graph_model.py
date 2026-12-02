@@ -17,6 +17,9 @@ class SharedGraphCompleteModel(SharedGraphModel):
         schema_kg_node_t: str,
         schema_kg_rel_t: str,
         aggr: str,
+        in_feat_dim: int = 768,
+        residual_alpha: float = 0.1,
+        rel_residual_alpha: float = 0.5,
     ) -> None:
         super().__init__(
             gnn_name=gnn_name,
@@ -26,9 +29,18 @@ class SharedGraphCompleteModel(SharedGraphModel):
             input_kg_node_t=input_kg_node_t,
             schema_kg_node_t=schema_kg_node_t,
             aggr=aggr,
+            in_feat_dim=in_feat_dim,
+            residual_alpha=residual_alpha,
         )
         self.input_kg_rel_t = input_kg_rel_t
         self.schema_kg_rel_t = schema_kg_rel_t
+        self.rel_skip_proj = self._build_skip_proj(self.in_feat_dim, self.out_channels)
+        self.rel_gnn_alpha = torch.nn.Parameter(torch.tensor(float(rel_residual_alpha)))
+
+    def _fuse_rel(self, raw_x: torch.Tensor, gnn_h: torch.Tensor) -> torch.Tensor:
+        return torch.nn.functional.normalize(
+            self.rel_skip_proj(raw_x) + self.rel_gnn_alpha * gnn_h, p=2, dim=-1
+        )
 
     def forward(self, input_kg, schema_kg):
         input_x, input_edges = self._prepare_kg(input_kg)
@@ -43,19 +55,23 @@ class SharedGraphCompleteModel(SharedGraphModel):
         )
         return (
             {
-                ReturnKeys.NODE: torch.nn.functional.normalize(
-                    input_kg_node_embeddings[self.input_kg_node_t], p=2, dim=-1
+                ReturnKeys.NODE: self._fuse(
+                    input_x[self.input_kg_node_t],
+                    input_kg_node_embeddings[self.input_kg_node_t],
                 ),
-                ReturnKeys.REL: torch.nn.functional.normalize(
-                    input_kg_node_embeddings[self.input_kg_rel_t], p=2, dim=-1
+                ReturnKeys.REL: self._fuse_rel(
+                    input_x[self.input_kg_rel_t],
+                    input_kg_node_embeddings[self.input_kg_rel_t],
                 ),
             },
             {
-                ReturnKeys.NODE: torch.nn.functional.normalize(
-                    schema_kg_node_embeddings[self.schema_kg_node_t], p=2, dim=-1
+                ReturnKeys.NODE: self._fuse(
+                    schema_x[self.schema_kg_node_t],
+                    schema_kg_node_embeddings[self.schema_kg_node_t],
                 ),
-                ReturnKeys.REL: torch.nn.functional.normalize(
-                    schema_kg_node_embeddings[self.schema_kg_rel_t], p=2, dim=-1
+                ReturnKeys.REL: self._fuse_rel(
+                    schema_x[self.schema_kg_rel_t],
+                    schema_kg_node_embeddings[self.schema_kg_rel_t],
                 ),
             },
         )
@@ -72,19 +88,19 @@ class SharedGraphCompleteModel(SharedGraphModel):
         )
         if is_input_kg:
             return {
-                ReturnKeys.NODE: torch.nn.functional.normalize(
-                    kg_embedding[self.input_kg_node_t], p=2, dim=-1
+                ReturnKeys.NODE: self._fuse(
+                    x[self.input_kg_node_t], kg_embedding[self.input_kg_node_t]
                 ),
-                ReturnKeys.REL: torch.nn.functional.normalize(
-                    kg_embedding[self.input_kg_rel_t], p=2, dim=-1
+                ReturnKeys.REL: self._fuse_rel(
+                    x[self.input_kg_rel_t], kg_embedding[self.input_kg_rel_t]
                 ),
             }
         else:
             return {
-                ReturnKeys.NODE: torch.nn.functional.normalize(
-                    kg_embedding[self.schema_kg_node_t], p=2, dim=-1
+                ReturnKeys.NODE: self._fuse(
+                    x[self.schema_kg_node_t], kg_embedding[self.schema_kg_node_t]
                 ),
-                ReturnKeys.REL: torch.nn.functional.normalize(
-                    kg_embedding[self.schema_kg_rel_t], p=2, dim=-1
+                ReturnKeys.REL: self._fuse_rel(
+                    x[self.schema_kg_rel_t], kg_embedding[self.schema_kg_rel_t]
                 ),
             }
