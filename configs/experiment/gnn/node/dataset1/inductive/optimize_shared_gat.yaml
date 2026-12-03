@@ -1,0 +1,81 @@
+general:
+  seed: 42
+  out_dir: models/gnn/optimize/node/shared_gat/dataset1/inductive
+study:
+  name: gnn_node_d1_inductive_shared_gat
+  n_trials: 35
+  num_epochs: 150
+  patience: 10
+  config:
+    direction: maximize
+  space:
+    num_layers:
+      path: model.config.gnn_params.num_layers
+      type: int
+      low: 1
+      high: 4
+      step: 1
+    heads:
+      path: model.config.gnn_params.heads
+      type: categorical
+      choices: [2, 4]
+    concat:
+      path: model.config.gnn_params.concat
+      type: categorical
+      choices: [true, false]
+    share_weights:
+      path: model.config.gnn_params.share_weights
+      type: categorical
+      choices: [true, false]
+    jk:
+      path: model.config.gnn_params.jk
+      type: categorical
+      choices: [null, max, cat, lstm]
+    dropout:
+      path: model.config.gnn_params.dropout
+      type: float
+      low: 0.15
+      high: 0.5
+      step: 0.05
+    aggr:
+      path: model.config.aggr
+      type: categorical
+      choices: [mean, sum, max]
+    residual_alpha:
+      path: model.config.residual_alpha
+      type: categorical
+      choices: [0.05, 0.1, 0.3]
+    lr:
+      path: optimizer.config.lr
+      type: float
+      low: 0.00002
+      high: 0.0005
+      log: true
+    weight_decay:
+      path: optimizer.config.weight_decay
+      type: float
+      low: 0.0001
+      high: 0.05
+      log: true
+    temperature:
+      path: criterion.config.temperature
+      type: float
+      low: 0.03
+      high: 0.07
+      log: true
+    learnable_temp:
+      path: criterion.config.learnable
+      type: categorical
+      choices: [true, false]
+    batch_size:
+      path: loader.batch_size
+      type: categorical
+      choices: [256, 512, 1024]
+    warmup_ratio:
+      path: scheduler.config.warmup_ratio
+      type: float
+      low: 0.03
+      high: 0.15
+run:
+  name: SharedGraphSingleItemRun
+  config: configs/experiment/gnn/node/dataset1/inductive/shared_gat.yaml
