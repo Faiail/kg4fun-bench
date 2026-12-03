@@ -1,0 +1,176 @@
+general:
+  out_dir: &out_dir models/gnn/hetero/complete/shared_transformer/dataset2/inductive
+  pbar: true
+  num_epochs: 150
+  warmup: 10
+  metric_mult: -1
+  metric_to_watch: f1
+  device: cuda
+  seed: 42
+data:
+  train:
+    name: HeteroGraphCompleteDataset
+    config:
+      graph_name: &graph_name UnifiedHeteroKG4FUNGraph
+      node_annotations: 
+        data/raw/kg4fun/dataset2/splits/inductive/train/graph/hetero/input_kg/annotations/node_annotations.csv
+      edge_annotations: 
+        data/raw/kg4fun/dataset2/splits/inductive/train/graph/hetero/input_kg/annotations/edge_annotations.csv
+      head_rel: 
+        data/raw/kg4fun/dataset2/splits/inductive/train/graph/hetero/input_kg/links/Node__head__Edge.csv
+      tail_rel: 
+        data/raw/kg4fun/dataset2/splits/inductive/train/graph/hetero/input_kg/links/Edge__tail__Node.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/train/graph/hetero/input_kg
+        feat_root: &feat_root bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/train/graph/hetero/schema
+        feat_root: *feat_root
+  val:
+    name: &val_data_cls ValHeteroHeteroGraphCompleteDataset
+    config:
+      graph_name: *graph_name
+      node_annotations: 
+        data/raw/kg4fun/dataset2/splits/inductive/val/graph/hetero/input_kg/annotations/node_annotations.csv
+      edge_annotations: 
+        data/raw/kg4fun/dataset2/splits/inductive/val/graph/hetero/input_kg/annotations/edge_annotations.csv
+      head_rel: 
+        data/raw/kg4fun/dataset2/splits/inductive/val/graph/hetero/input_kg/links/Node__head__Edge.csv
+      tail_rel: 
+        data/raw/kg4fun/dataset2/splits/inductive/val/graph/hetero/input_kg/links/Edge__tail__Node.csv
+      input_node_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/val/graph/hetero/input_kg/entities/Node.csv
+      input_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/val/graph/hetero/input_kg/entities/Edge.csv
+      schema_node_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/val/graph/hetero/schema/entities/Class.csv
+      schema_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/val/graph/hetero/schema/entities/Relation.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/val/graph/hetero/input_kg
+        feat_root: *feat_root
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/val/graph/hetero/schema
+        feat_root: *feat_root
+  test:
+    name: *val_data_cls
+    config:
+      graph_name: *graph_name
+      node_annotations: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/hetero/input_kg/annotations/node_annotations.csv
+      edge_annotations: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/hetero/input_kg/annotations/edge_annotations.csv
+      head_rel: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/hetero/input_kg/links/Node__head__Edge.csv
+      tail_rel: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/hetero/input_kg/links/Edge__tail__Node.csv
+      input_node_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/hetero/input_kg/entities/Node.csv
+      input_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/hetero/input_kg/entities/Edge.csv
+      schema_node_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/hetero/schema/entities/Class.csv
+      schema_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/hetero/schema/entities/Relation.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/test/graph/hetero/input_kg
+        feat_root: *feat_root
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/test/graph/hetero/schema
+        feat_root: *feat_root
+loader:
+  batch_size: 256
+  shuffle: true
+  drop_last: false
+  num_workers: 8
+model:
+  name: SharedHeteroGraphCompleteModel
+  config:
+    gnn_name: TransformerGNN
+    gnn_params:
+      in_channels: [-1, -1]
+      hidden_channels: 768
+      out_channels: 768
+      num_layers: 2
+      dropout: 0.25
+      heads: 2
+      concat: false
+      beta: true
+      norm: LayerNorm
+      norm_kwargs:
+        mode: node
+      jk: cat
+    input_kg_node_t: Node
+    input_kg_rel_t: Edge
+    schema_kg_node_t: Node
+    schema_kg_rel_t: Edge
+    aggr: max
+criterion:
+  name: CompleteLoss
+  config:
+    keys:
+    - head
+    - rel
+    - tail
+    base_loss_name: InfoNCELoss
+    base_loss_kwargs:
+      temperature: 0.01
+      learnable: true
+    alphas:
+      head: 0.5
+      tail: 0.5
+      rel: 1.0
+optimizer:
+  name: AdamW
+  config:
+    lr: 0.0005
+    weight_decay: 0.001
+early_stop:
+  name: EarlyStopping
+  config:
+    verbose: true
+    patience: 10
+    path: model.pt
+scheduler:
+  name: HuggingFaceCosineScheduler
+  config:
+    warmup_ratio: 0.07
+metrics:
+  nodes:
+    precision:
+      name: Precision
+      config:
+        average: macro
+        task: &task multiclass
+        num_classes: 105
+    recall:
+      name: Recall
+      config:
+        average: macro
+        task: *task
+        num_classes: 105
+    f1:
+      name: F1Score
+      config:
+        average: macro
+        task: *task
+        num_classes: 105
+  edges:
+    precision:
+      name: Precision
+      config:
+        average: macro
+        task: *task
+        num_classes: 1855
+    recall:
+      name: Recall
+      config:
+        average: macro
+        task: *task
+        num_classes: 1855
+    f1:
+      name: F1Score
+      config:
+        average: macro
+        task: *task
+        num_classes: 1855

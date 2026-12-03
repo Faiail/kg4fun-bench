@@ -9,8 +9,8 @@ from .shared_text_complete_run import SharedTextCompleteRun
 from .dedicated_text_complete_run import DedicatedTextCompleteRun
 from .shared_cross_text_single_item_run import SharedCrossTextSingleItemRun
 from .shared_cross_text_complete_run import SharedCrossTextCompleteRun
-from .shared_graph_single_item_run import SharedGraphSingleItemRun
-from .shared_graph_complete_run import SharedGraphCompleteRun
+from .shared_hetero_graph_single_item_run import SharedHeteroGraphSingleItemRun
+from .shared_hetero_graph_complete_run import SharedHeteroGraphCompleteRun
 
 
 def run_experiment(parameters: dict, cls: str, seed: int) -> None:

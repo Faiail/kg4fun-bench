@@ -1,2 +1,2 @@
-from .shared_graph_model import SharedGraphModel
-from .shared_complete_graph_model import SharedGraphCompleteModel
+from .shared_hetero_graph_model import SharedHeteroGraphModel
+from .shared_hetero_complete_graph_model import SharedHeteroGraphCompleteModel

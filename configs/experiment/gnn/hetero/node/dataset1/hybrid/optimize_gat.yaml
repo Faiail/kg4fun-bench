@@ -1,0 +1,97 @@
+general:
+  seed: 42
+  out_dir: models/gnn/hetero/optimize/node/dataset1/hybrid/gat
+study:
+  name: gnn_node_d1_hybrid_gat
+  n_trials: 30
+  num_epochs: 150
+  patience: 10
+  config:
+    direction: maximize
+  space:
+    feat_root:
+      paths:
+        - data.train.config.input_kg_params.feat_root
+        - data.train.config.schema_kg_params.feat_root
+        - data.val.config.input_kg_params.feat_root
+        - data.val.config.schema_kg_params.feat_root
+        - data.test.config.input_kg_params.feat_root
+        - data.test.config.schema_kg_params.feat_root
+      type: categorical
+      choices:
+        - bge_features
+        - bert_features
+        - roberta_features
+        - modernbert_features
+    num_layers:
+      path: model.config.gnn_params.num_layers
+      type: int
+      low: 1
+      high: 3
+      step: 1
+    hidden_dim:
+      paths:
+        - model.config.gnn_params.hidden_channels
+        - model.config.gnn_params.out_channels
+      type: categorical
+      choices: [256, 512, 768]
+    heads:
+      path: model.config.gnn_params.heads
+      type: categorical
+      choices: [2, 4, 8]
+    concat:
+      path: model.config.gnn_params.concat
+      type: categorical
+      choices: [true, false]
+    share_weights:
+      path: model.config.gnn_params.share_weights
+      type: categorical
+      choices: [true, false]
+    jk:
+      path: model.config.gnn_params.jk
+      type: categorical
+      choices: [null, max, cat, lstm]
+    dropout:
+      path: model.config.gnn_params.dropout
+      type: float
+      low: 0.05
+      high: 0.4
+      step: 0.05
+    aggr:
+      path: model.config.aggr
+      type: categorical
+      choices: [mean, sum, max]
+    lr:
+      path: optimizer.config.lr
+      type: float
+      low: 0.0001
+      high: 0.003
+      log: true
+    weight_decay:
+      path: optimizer.config.weight_decay
+      type: float
+      low: 0.00001
+      high: 0.01
+      log: true
+    temperature:
+      path: criterion.config.temperature
+      type: float
+      low: 0.01
+      high: 0.15
+      log: true
+    learnable_temp:
+      path: criterion.config.learnable
+      type: categorical
+      choices: [true, false]
+    batch_size:
+      path: loader.batch_size
+      type: categorical
+      choices: [256, 512, 1024]
+    warmup_ratio:
+      path: scheduler.config.warmup_ratio
+      type: float
+      low: 0.03
+      high: 0.15
+run:
+  name: SharedHeteroGraphSingleItemRun
+  config: configs/experiment/gnn/hetero/node/dataset1/hybrid/shared_gat.yaml

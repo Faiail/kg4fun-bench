@@ -197,9 +197,9 @@
             "args": [
                 "experiment",
                 "--parameters",
-                "configs/experiment/gnn/node/dataset1/hybrid/shared_gat.yaml",
+                "configs/experiment/gnn/hetero/node/dataset1/hybrid/shared_gat.yaml",
                 "--cls",
-                "SharedGraphSingleItemRun"
+                "SharedHeteroGraphSingleItemRun"
             ]
         },
         {
@@ -211,9 +211,9 @@
             "args": [
                 "experiment",
                 "--parameters",
-                "configs/experiment/gnn/edge/dataset1/hybrid/shared_graphsage.yaml",
+                "configs/experiment/gnn/hetero/edge/dataset1/hybrid/shared_graphsage.yaml",
                 "--cls",
-                "SharedGraphSingleItemRun"
+                "SharedHeteroGraphSingleItemRun"
             ]
         },
         {
@@ -225,9 +225,9 @@
             "args": [
                 "experiment",
                 "--parameters",
-                "configs/experiment/gnn/complete/dataset1/hybrid/shared_gat.yaml",
+                "configs/experiment/gnn/hetero/complete/dataset1/hybrid/shared_gat.yaml",
                 "--cls",
-                "SharedGraphCompleteRun"
+                "SharedHeteroGraphCompleteRun"
             ]
         }
     ]
