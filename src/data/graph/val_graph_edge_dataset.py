@@ -1,5 +1,5 @@
 from torch.utils.data import Dataset
-from .kg4fun_graph import KG4FUNGraph
+from .graph_factory import get_graph_cls
 from src.data.utils import BatchKeys
 from torch_geometric.data import HeteroData
 import pandas as pd
@@ -13,13 +13,15 @@ class ValGraphEdgeDataset(Dataset):
         schema_edge_mapping: str,
         input_kg_params: dict,
         schema_kg_params: dict,
+        graph_name: str = "KG4FUNGraph",
     ):
         super().__init__()
         self.annotations = pd.read_csv(annotations)
         self.input_edge_mapping = pd.read_csv(input_edge_mapping, index_col=0)
         self.schema_edge_mapping = pd.read_csv(schema_edge_mapping, index_col=0)
-        self.input_kg = KG4FUNGraph(**input_kg_params)[0]
-        self.schema_kg = KG4FUNGraph(**schema_kg_params)[0]
+        graph_cls = get_graph_cls(graph_name)
+        self.input_kg = graph_cls(**input_kg_params)[0]
+        self.schema_kg = graph_cls(**schema_kg_params)[0]
         self.num_classes = self.annotations[self.annotations.columns[1]].values.max().item() + 1        
 
     def __len__(self):

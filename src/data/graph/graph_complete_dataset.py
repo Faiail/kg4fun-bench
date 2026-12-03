@@ -1,7 +1,7 @@
 import pandas as pd
 from torch.utils.data import Dataset
 from src.data.utils import BatchKeys
-from .kg4fun_graph import KG4FUNGraph
+from .graph_factory import get_graph_cls
 from torch_geometric.data import HeteroData
 import torch
 
@@ -15,10 +15,12 @@ class GraphCompleteDataset(Dataset):
         tail_rel: str,
         input_kg_params: dict,
         schema_kg_params: dict,
+        graph_name: str = "KG4FUNGraph",
     ) -> None:
         super().__init__()
-        self.input_kg = KG4FUNGraph(**input_kg_params)[0]
-        self.schema_kg = KG4FUNGraph(**schema_kg_params)[0]
+        graph_cls = get_graph_cls(graph_name)
+        self.input_kg = graph_cls(**input_kg_params)[0]
+        self.schema_kg = graph_cls(**schema_kg_params)[0]
         self.node_annotations = pd.read_csv(node_annotations, index_col=0)
         self.edge_annotations = pd.read_csv(edge_annotations)
         self.head_rel = pd.read_csv(head_rel, index_col=1)

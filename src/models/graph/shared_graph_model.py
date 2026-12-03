@@ -21,8 +21,8 @@ class SharedGraphModel(torch.nn.Module):
     ) -> None:
         super().__init__()
         gnn = gnn_pkg.__dict__[gnn_name](**gnn_params)
-        node_metadata = input_kg_metadata[0] + schema_kg_metadata[0]
-        edge_metadata = input_kg_metadata[1] + schema_kg_metadata[1]
+        node_metadata = list(dict.fromkeys(input_kg_metadata[0] + schema_kg_metadata[0]))
+        edge_metadata = list(dict.fromkeys(input_kg_metadata[1] + schema_kg_metadata[1]))
         metadata = (node_metadata, edge_metadata)
         self.metadata = metadata
         self.model = to_hetero(module=gnn, metadata=metadata, aggr=aggr)

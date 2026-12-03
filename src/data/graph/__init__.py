@@ -1,3 +1,5 @@
+from .kg4fun_graph import KG4FUNGraph
+from .unified_kg4fun_graph import UnifiedKG4FUNGraph
 from .graph_node_dataset import GraphNodeDataset
 from .val_graph_node_dataset import ValGraphNodeDataset
 from .graph_edge_dataset import GraphEdgeDataset

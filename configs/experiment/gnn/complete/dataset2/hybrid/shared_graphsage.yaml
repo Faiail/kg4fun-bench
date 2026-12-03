@@ -11,6 +11,7 @@ data:
   train:
     name: GraphCompleteDataset
     config:
+      graph_name: &graph_name UnifiedKG4FUNGraph
       node_annotations: 
         data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/annotations/node_annotations.csv
       edge_annotations: 
@@ -28,6 +29,7 @@ data:
   val:
     name: &val_data_cls ValGraphCompleteDataset
     config:
+      graph_name: *graph_name
       node_annotations: 
         data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/annotations/node_annotations.csv
       edge_annotations: 
@@ -53,6 +55,7 @@ data:
   test:
     name: *val_data_cls
     config:
+      graph_name: *graph_name
       node_annotations: 
         data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/annotations/node_annotations.csv
       edge_annotations: 
@@ -96,8 +99,8 @@ model:
       jk: cat
     input_kg_node_t: Node
     input_kg_rel_t: Edge
-    schema_kg_node_t: Class
-    schema_kg_rel_t: Relation
+    schema_kg_node_t: Node
+    schema_kg_rel_t: Edge
     aggr: max
 criterion:
   name: CompleteLoss

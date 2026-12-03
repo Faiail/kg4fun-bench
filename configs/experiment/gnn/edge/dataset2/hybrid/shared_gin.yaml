@@ -11,6 +11,7 @@ data:
   train:
     name: GraphEdgeDataset
     config:
+      graph_name: &graph_name UnifiedKG4FUNGraph
       dataset: 
         data/raw/kg4fun/dataset2/splits/hybrid/train/graph/input_kg/annotations/edge_annotations.csv
       input_kg_params:
@@ -22,6 +23,7 @@ data:
   val:
     name: &val_data_cls ValGraphNodeDataset
     config:
+      graph_name: *graph_name
       annotations: 
         data/raw/kg4fun/dataset2/splits/hybrid/val/graph/input_kg/annotations/edge_annotations.csv
       input_node_mapping: 
@@ -37,6 +39,7 @@ data:
   test:
     name: *val_data_cls
     config:
+      graph_name: *graph_name
       annotations: 
         data/raw/kg4fun/dataset2/splits/hybrid/test/graph/input_kg/annotations/edge_annotations.csv
       input_node_mapping: 
@@ -69,7 +72,7 @@ model:
         mode: node
       jk: cat
     input_kg_node_t: Edge
-    schema_kg_node_t: Relation
+    schema_kg_node_t: Edge
     aggr: max
 criterion:
   name: InfoNCELoss
