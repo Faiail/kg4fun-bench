@@ -53,7 +53,7 @@ data:
         root: data/raw/kg4fun/dataset1/splits/inductive/test/graph/hetero/schema
         feat_root: *feat_root
 loader:
-  batch_size: 256
+  batch_size: 512
   shuffle: true
   drop_last: false
   num_workers: 8
@@ -66,24 +66,25 @@ model:
       hidden_channels: 768
       out_channels: 768
       num_layers: 2
-      dropout: 0.25
+      dropout: 0.35
       norm: LayerNorm
       norm_kwargs:
         mode: node
-      jk: cat
+      jk: lstm
     input_kg_node_t: Node
     schema_kg_node_t: Node
-    aggr: max
+    aggr: mean
+    residual_alpha: 0.1
 criterion:
   name: InfoNCELoss
   config:
-    temperature: 0.01
-    learnable: true
+    temperature: 0.04
+    learnable: false
 optimizer:
   name: AdamW
   config:
-    lr: 0.0005
-    weight_decay: 0.001
+    lr: 0.0002
+    weight_decay: 0.005
 early_stop:
   name: EarlyStopping
   config:
@@ -93,7 +94,7 @@ early_stop:
 scheduler:
   name: HuggingFaceCosineScheduler
   config:
-    warmup_ratio: 0.07
+    warmup_ratio: 0.1
 metrics:
   precision:
     name: Precision

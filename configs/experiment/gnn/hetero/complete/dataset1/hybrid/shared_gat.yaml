@@ -79,7 +79,7 @@ data:
         root: data/raw/kg4fun/dataset1/splits/hybrid/test/graph/hetero/schema
         feat_root: *feat_root
 loader:
-  batch_size: 256
+  batch_size: 1024
   shuffle: true
   drop_last: false
   num_workers: 8
@@ -93,21 +93,22 @@ model:
       out_channels: 768
       v2: true
       num_layers: 2
-      dropout: 0.25
+      dropout: 0.3
       heads: 2
       concat: true
       add_self_loops: false
       residual: true
-      share_weights: false
+      share_weights: true
       norm: LayerNorm
       norm_kwargs:
         mode: node
-      jk: cat
+      jk: lstm
     input_kg_node_t: Node
     input_kg_rel_t: Edge
     schema_kg_node_t: Node
     schema_kg_rel_t: Edge
-    aggr: max
+    aggr: mean
+    residual_alpha: 0.3
 criterion:
   name: CompleteLoss
   config:
@@ -117,8 +118,8 @@ criterion:
     - tail
     base_loss_name: InfoNCELoss
     base_loss_kwargs:
-      temperature: 0.01
-      learnable: true
+      temperature: 0.015
+      learnable: false
     alphas:
       head: 0.5
       tail: 0.5
@@ -126,8 +127,8 @@ criterion:
 optimizer:
   name: AdamW
   config:
-    lr: 0.0005
-    weight_decay: 0.001
+    lr: 0.0001
+    weight_decay: 0.00005
 early_stop:
   name: EarlyStopping
   config:
@@ -137,7 +138,7 @@ early_stop:
 scheduler:
   name: HuggingFaceCosineScheduler
   config:
-    warmup_ratio: 0.07
+    warmup_ratio: 0.12
 metrics:
   nodes:
     precision:
