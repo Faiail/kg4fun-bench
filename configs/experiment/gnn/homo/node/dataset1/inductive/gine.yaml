@@ -1,0 +1,109 @@
+general:
+  out_dir: models/gnn/homo/node/gine/dataset1/inductive
+  pbar: true
+  num_epochs: 150
+  warmup: 10
+  metric_mult: -1
+  metric_to_watch: f1
+  device: cuda
+  seed: 42
+data:
+  train:
+    name: HomoGraphNodeDataset
+    config:
+      graph_name: HomoKG4FUNGraph
+      dataset: data/raw/kg4fun/dataset1/splits/inductive/train/graph/homo/input_kg/annotations/node_annotations.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/inductive/train/graph/homo/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/inductive/train/graph/homo/schema
+        feat_root: bge_features
+  val:
+    name: ValHomoGraphNodeDataset
+    config:
+      graph_name: HomoKG4FUNGraph
+      annotations: data/raw/kg4fun/dataset1/splits/inductive/val/graph/homo/input_kg/annotations/node_annotations.csv
+      input_node_mapping: data/raw/kg4fun/dataset1/splits/inductive/val/graph/homo/input_kg/entities/Node.csv
+      schema_node_mapping: data/raw/kg4fun/dataset1/splits/inductive/val/graph/homo/schema/entities/Node.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/inductive/val/graph/homo/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/inductive/val/graph/homo/schema
+        feat_root: bge_features
+  test:
+    name: ValHomoGraphNodeDataset
+    config:
+      graph_name: HomoKG4FUNGraph
+      annotations: data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/input_kg/annotations/node_annotations.csv
+      input_node_mapping: data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/input_kg/entities/Node.csv
+      schema_node_mapping: data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/schema/entities/Node.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/schema
+        feat_root: bge_features
+loader:
+  batch_size: 512
+  shuffle: true
+  drop_last: false
+  num_workers: 8
+model:
+  name: SharedHomoGraphNodeModel
+  config:
+    gnn_name: GINE
+    gnn_params:
+      in_channels: 768
+      hidden_channels: 768
+      out_channels: 768
+      num_layers: 2
+      dropout: 0.35
+      norm: LayerNorm
+      norm_kwargs:
+        mode: node
+      jk: lstm
+      edge_dim: 770
+      train_eps: true
+    in_feat_dim: 768
+    residual_alpha: 0.1
+criterion:
+  name: InfoNCELoss
+  config:
+    temperature: 0.04
+    learnable: false
+optimizer:
+  name: AdamW
+  config:
+    lr: 0.0002
+    weight_decay: 0.005
+early_stop:
+  name: EarlyStopping
+  config:
+    verbose: true
+    patience: 10
+    path: model.pt
+scheduler:
+  name: HuggingFaceCosineScheduler
+  config:
+    warmup_ratio: 0.1
+metrics:
+  precision:
+    name: Precision
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 84
+  recall:
+    name: Recall
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 84
+  f1:
+    name: F1Score
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 84
