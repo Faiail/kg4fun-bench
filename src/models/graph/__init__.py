@@ -1,2 +1,5 @@
 from .shared_hetero_graph_model import SharedHeteroGraphModel
 from .shared_hetero_complete_graph_model import SharedHeteroGraphCompleteModel
+from .shared_homo_node_graph_model import SharedHomoGraphNodeModel
+from .shared_homo_edge_graph_model import SharedHomoGraphEdgeModel
+from .shared_homo_complete_graph_model import SharedHomoGraphCompleteModel
