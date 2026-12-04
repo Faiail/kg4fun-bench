@@ -7,3 +7,9 @@ from .hetero_graph_edge_dataset import HeteroGraphEdgeDataset
 from .val_hetero_graph_edge_dataset import ValHeteroGraphEdgeDataset
 from .hetero_graph_complete_dataset import HeteroGraphCompleteDataset
 from .val_hetero_graph_complete_dataset import ValHeteroGraphCompleteDataset
+from .homo_graph_node_dataset import HomoGraphNodeDataset
+from .val_homo_graph_node_dataset import ValHomoGraphNodeDataset
+from .homo_graph_edge_dataset import HomoGraphEdgeDataset
+from .val_homo_graph_edge_dataset import ValHomoGraphEdgeDataset
+from .homo_graph_complete_dataset import HomoGraphCompleteDataset
+from .val_homo_graph_complete_dataset import ValHomoGraphCompleteDataset
