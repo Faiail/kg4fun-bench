@@ -27,7 +27,7 @@ data:
         root: data/raw/kg4fun/dataset2/splits/inductive/train/graph/hetero/schema
         feat_root: *feat_root
   val:
-    name: &val_data_cls ValHeteroHeteroGraphCompleteDataset
+    name: &val_data_cls ValHeteroGraphCompleteDataset
     config:
       graph_name: *graph_name
       node_annotations: 

@@ -21,7 +21,7 @@ data:
         root: data/raw/kg4fun/dataset2/splits/hybrid/train/graph/hetero/schema
         feat_root: *feat_root
   val:
-    name: &val_data_cls ValHeteroHeteroGraphNodeDataset
+    name: &val_data_cls ValHeteroGraphNodeDataset
     config:
       graph_name: *graph_name
       annotations: 
