@@ -69,11 +69,11 @@ model:
       hidden_channels: 768
       out_channels: 768
       num_layers: 2
-      dropout: 0.3
+      dropout: 0.25
       norm: LayerNorm
       norm_kwargs:
         mode: node
-      jk: lstm
+      jk: max
       edge_dim: 770
       train_eps: true
     in_feat_dim: 768
@@ -90,7 +90,7 @@ criterion:
     - tail
     base_loss_name: InfoNCELoss
     base_loss_kwargs:
-      temperature: 0.015
+      temperature: 0.05
       learnable: false
     alphas:
       head: 0.5
@@ -99,8 +99,8 @@ criterion:
 optimizer:
   name: AdamW
   config:
-    lr: 0.0001
-    weight_decay: 5.0e-05
+    lr: 0.0003
+    weight_decay: 0.0004
 early_stop:
   name: EarlyStopping
   config:
@@ -110,7 +110,7 @@ early_stop:
 scheduler:
   name: HuggingFaceCosineScheduler
   config:
-    warmup_ratio: 0.12
+    warmup_ratio: 0.11
 metrics:
   nodes:
     precision:
