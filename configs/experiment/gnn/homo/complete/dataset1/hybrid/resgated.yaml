@@ -1,0 +1,152 @@
+general:
+  out_dir: models/gnn/homo/complete/resgated/dataset1/hybrid
+  pbar: true
+  num_epochs: 150
+  warmup: 10
+  metric_mult: -1
+  metric_to_watch: f1
+  device: cuda
+  seed: 42
+data:
+  train:
+    name: HomoGraphCompleteDataset
+    config:
+      graph_name: HomoKG4FUNGraph
+      node_annotations: data/raw/kg4fun/dataset1/splits/hybrid/train/graph/homo/input_kg/annotations/node_annotations.csv
+      edge_annotations: data/raw/kg4fun/dataset1/splits/hybrid/train/graph/homo/input_kg/annotations/edge_annotations.csv
+      edges: data/raw/kg4fun/dataset1/splits/hybrid/train/graph/homo/input_kg/links/edges.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/hybrid/train/graph/homo/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/hybrid/train/graph/homo/schema
+        feat_root: bge_features
+  val:
+    name: ValHomoGraphCompleteDataset
+    config:
+      graph_name: HomoKG4FUNGraph
+      node_annotations: data/raw/kg4fun/dataset1/splits/hybrid/val/graph/homo/input_kg/annotations/node_annotations.csv
+      edge_annotations: data/raw/kg4fun/dataset1/splits/hybrid/val/graph/homo/input_kg/annotations/edge_annotations.csv
+      edges: data/raw/kg4fun/dataset1/splits/hybrid/val/graph/homo/input_kg/links/edges.csv
+      input_node_mapping: data/raw/kg4fun/dataset1/splits/hybrid/val/graph/homo/input_kg/entities/Node.csv
+      input_edge_mapping: data/raw/kg4fun/dataset1/splits/hybrid/val/graph/homo/input_kg/entities/Edge.csv
+      schema_node_mapping: data/raw/kg4fun/dataset1/splits/hybrid/val/graph/homo/schema/entities/Node.csv
+      schema_edge_mapping: data/raw/kg4fun/dataset1/splits/hybrid/val/graph/homo/schema/entities/Edge.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/hybrid/val/graph/homo/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/hybrid/val/graph/homo/schema
+        feat_root: bge_features
+  test:
+    name: ValHomoGraphCompleteDataset
+    config:
+      graph_name: HomoKG4FUNGraph
+      node_annotations: data/raw/kg4fun/dataset1/splits/hybrid/test/graph/homo/input_kg/annotations/node_annotations.csv
+      edge_annotations: data/raw/kg4fun/dataset1/splits/hybrid/test/graph/homo/input_kg/annotations/edge_annotations.csv
+      edges: data/raw/kg4fun/dataset1/splits/hybrid/test/graph/homo/input_kg/links/edges.csv
+      input_node_mapping: data/raw/kg4fun/dataset1/splits/hybrid/test/graph/homo/input_kg/entities/Node.csv
+      input_edge_mapping: data/raw/kg4fun/dataset1/splits/hybrid/test/graph/homo/input_kg/entities/Edge.csv
+      schema_node_mapping: data/raw/kg4fun/dataset1/splits/hybrid/test/graph/homo/schema/entities/Node.csv
+      schema_edge_mapping: data/raw/kg4fun/dataset1/splits/hybrid/test/graph/homo/schema/entities/Edge.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/hybrid/test/graph/homo/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/hybrid/test/graph/homo/schema
+        feat_root: bge_features
+loader:
+  batch_size: 1024
+  shuffle: true
+  drop_last: false
+  num_workers: 8
+model:
+  name: SharedHomoGraphCompleteModel
+  config:
+    gnn_name: ResGatedGNN
+    gnn_params:
+      in_channels: 768
+      hidden_channels: 768
+      out_channels: 768
+      num_layers: 2
+      dropout: 0.25
+      norm: LayerNorm
+      norm_kwargs:
+        mode: node
+      jk: max
+      edge_dim: 770
+      root_weight: true
+    in_feat_dim: 768
+    edge_feat_dim: 768
+    edge_mlp_dropout: 0.2
+    residual_alpha: 0.3
+    rel_residual_alpha: 0.5
+criterion:
+  name: CompleteLoss
+  config:
+    keys:
+    - head
+    - rel
+    - tail
+    base_loss_name: InfoNCELoss
+    base_loss_kwargs:
+      temperature: 0.05
+      learnable: false
+    alphas:
+      head: 0.5
+      tail: 0.5
+      rel: 1.0
+optimizer:
+  name: AdamW
+  config:
+    lr: 0.0003
+    weight_decay: 0.0004
+early_stop:
+  name: EarlyStopping
+  config:
+    verbose: true
+    patience: 10
+    path: model.pt
+scheduler:
+  name: HuggingFaceCosineScheduler
+  config:
+    warmup_ratio: 0.11
+metrics:
+  nodes:
+    precision:
+      name: Precision
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 440
+    recall:
+      name: Recall
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 440
+    f1:
+      name: F1Score
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 440
+  edges:
+    precision:
+      name: Precision
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 11066
+    recall:
+      name: Recall
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 11066
+    f1:
+      name: F1Score
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 11066

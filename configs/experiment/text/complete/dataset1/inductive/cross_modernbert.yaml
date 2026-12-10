@@ -55,6 +55,7 @@ tokenizer:
     pretrained_model_name_or_path: *model
   kwargs:
     truncation: True
+    max_length: 512
     return_tensors: pt
     padding: True
 criterion:

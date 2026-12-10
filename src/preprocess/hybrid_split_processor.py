@@ -211,79 +211,114 @@ class HybridSplitProcessor:
 
 
     def __call__(self):
-        print("Building undirected SCHEMA graph for partitioning...")
-        schema_graph = nx.Graph()
-        for qid, info in self.global_node_types.items():
-            schema_graph.add_node(info[ParameterKeys.CLS_IDX])
-        for et in self.global_edge_types:
-            schema_graph.add_edge(et[ParameterKeys.HEAD_CLS], et[ParameterKeys.TAIL_CLS])
-            
-        total_schema_nodes = len(schema_graph.nodes())
-        print(f"Total schema nodes: {total_schema_nodes}")
-        
-        unassigned_schema = set(schema_graph.nodes())
-        train_schema_target = int(self.train_ratio * total_schema_nodes)
-        
-        print("Assigning SCHEMA nodes to train island...")
-        train_schema_nodes = self._grow_island(schema_graph, train_schema_target, unassigned_schema)
-        # We don't need to partition the rest of the schema, because val/test use the WHOLE schema.
+        from collections import Counter, defaultdict
 
-        print("Building undirected INSTANCE graph for partitioning...")
+        test_ratio = max(0.0, 1.0 - self.train_ratio - self.val_ratio)
+        ratios = {
+            "train": self.train_ratio,
+            "val": self.val_ratio,
+            "test": test_ratio,
+        }
+
+        qid2cls = {n[ParameterKeys.QID]: n[ParameterKeys.CLS_IDX] for n in self.nodes}
+        all_qids = list(qid2cls.keys())
+
+        print("Building undirected INSTANCE graph (including connected -1 nodes)...")
         instance_graph = nx.Graph()
-        valid_qids = set()
-        for n in self.nodes:
-            if n[ParameterKeys.CLS_IDX] != -1:
-                instance_graph.add_node(n[ParameterKeys.QID], cls_idx=n[ParameterKeys.CLS_IDX])
-                valid_qids.add(n[ParameterKeys.QID])
-        
-        iter_edges2 = tqdm(self.all_edges, desc="Adding edges to instance graph") if self.pbar else self.all_edges
-        for e in iter_edges2:
-            if e[ParameterKeys.HEAD_QID] in valid_qids and e[ParameterKeys.TAIL_QID] in valid_qids:
-                instance_graph.add_edge(e[ParameterKeys.HEAD_QID], e[ParameterKeys.TAIL_QID])
-            
-        total_instance_nodes = len(instance_graph.nodes())
-        print(f"Total instance nodes: {total_instance_nodes}")
-        
-        # Partition instance graph
-        # Train instances must ONLY be selected from base instances (those whose class is in train_schema_nodes)
-        base_instances = {n for n, attr in instance_graph.nodes(data=True) if attr["cls_idx"] in train_schema_nodes}
-        
-        unassigned_instances = set(instance_graph.nodes())
-        train_instance_target = int(self.train_ratio * total_instance_nodes)
-        val_instance_target = int(self.val_ratio * total_instance_nodes)
-        
-        print("Growing TRAIN instance island (restricted to train schema classes)...")
-        # Ensure we only pick from base_instances for Train
-        train_instance_qids = self._grow_island(instance_graph, train_instance_target, unassigned_instances, valid_subset=base_instances)
-        
-        print("Growing VAL instance island (can include remaining base + new instances)...")
-        # Val can pick from ANY remaining unassigned instances
-        val_instance_qids = self._grow_island(instance_graph, val_instance_target, unassigned_instances)
-        
-        print("Assigning remaining to TEST instance island...")
-        test_instance_qids = unassigned_instances
-        
-        print("Stratifying purely -1 nodes...")
-        pure_m1_qids = list(set(n[ParameterKeys.QID] for n in self.nodes if n[ParameterKeys.QID] not in valid_qids and n[ParameterKeys.CLS_IDX] == -1))
-        random.shuffle(pure_m1_qids)
-        tm1 = len(pure_m1_qids)
-        train_pure = set(pure_m1_qids[:int(self.train_ratio * tm1)])
-        val_pure = set(pure_m1_qids[int(self.train_ratio * tm1):int((self.train_ratio + self.val_ratio) * tm1)])
-        test_pure = set(pure_m1_qids[int((self.train_ratio + self.val_ratio) * tm1):])
-        
-        train_instance_qids.update(train_pure)
-        val_instance_qids.update(val_pure)
-        test_instance_qids.update(test_pure)
-        
-        print(f"Instance Nodes assigned - Train: {len(train_instance_qids)}, Val: {len(val_instance_qids)}, Test: {len(test_instance_qids)}")
-        
+        iter_edges = tqdm(self.all_edges, desc="Adding edges to instance graph") if self.pbar else self.all_edges
+        for e in iter_edges:
+            hq, tq = e[ParameterKeys.HEAD_QID], e[ParameterKeys.TAIL_QID]
+            if hq in qid2cls and tq in qid2cls:
+                instance_graph.add_edge(hq, tq)
+
+        conn_qids = set(instance_graph.nodes())
+        iso_qids = [q for q in all_qids if q not in conn_qids]
+        print(f"Total nodes: {len(all_qids)} | Connected (deg>0): {len(conn_qids)} | Isolated (deg=0): {len(iso_qids)}")
+
+        print("Detecting dense communities via Louvain (resolution=2.0)...")
+        comms = list(nx.community.louvain_communities(instance_graph, resolution=2.0, seed=self.seed))
+        comms.sort(key=len, reverse=True)
+        print(f"Found {len(comms)} communities on connected subgraph.")
+
+        # 1. Pack whole communities greedily into Train / Val / Test to balance size & class ratios
+        conn_cls_tot = Counter(qid2cls[q] for q in conn_qids)
+        conn_target = {s: {c: ratios[s] * cnt for c, cnt in conn_cls_tot.items()} for s in ratios}
+        conn_curr = {s: Counter() for s in ratios}
+        split_qids = {s: set() for s in ratios}
+        tot_target = {s: ratios[s] * len(conn_qids) for s in ratios}
+        tot_curr = {s: 0 for s in ratios}
+
+        for comm in comms:
+            c_cnt = Counter(qid2cls[q] for q in comm)
+            best_s = max(
+                ratios.keys(),
+                key=lambda s: (tot_target[s] - tot_curr[s]) / max(tot_target[s], 1.0)
+                + 0.5
+                * sum((conn_target[s][c] - conn_curr[s][c]) / max(conn_cls_tot[c], 1.0) for c in c_cnt)
+                / max(len(c_cnt), 1),
+            )
+            split_qids[best_s].update(comm)
+            conn_curr[best_s].update(c_cnt)
+            tot_curr[best_s] += len(comm)
+
+        # 2. Stratify isolated (deg=0) nodes per class to hit exact 70/10/20 class quotas
+        print("Stratifying isolated (deg=0) nodes per class...")
+        all_cls_tot = Counter(qid2cls.values())
+        iso_by_cls = defaultdict(list)
+        for q in iso_qids:
+            iso_by_cls[qid2cls[q]].append(q)
+
+        for c, qlist in iso_by_cls.items():
+            random.shuffle(qlist)
+            t_tot = all_cls_tot[c]
+            tr_goal = round(self.train_ratio * t_tot)
+            va_goal = round(self.val_ratio * t_tot)
+            te_goal = t_tot - tr_goal - va_goal
+            rem = {
+                "train": max(0, tr_goal - conn_curr["train"][c]),
+                "val": max(0, va_goal - conn_curr["val"][c]),
+                "test": max(0, te_goal - conn_curr["test"][c]),
+            }
+            idx = 0
+            for s in ("val", "test", "train"):
+                take = min(rem[s], len(qlist) - idx)
+                split_qids[s].update(qlist[idx : idx + take])
+                idx += take
+            if idx < len(qlist):
+                split_qids["train"].update(qlist[idx:])
+
+        # 3. Guarantee every positive class with >= 2 instances has at least 1 instance in Train
+        train_cls_counts = Counter(qid2cls[q] for q in split_qids["train"])
+        for c, tot in all_cls_tot.items():
+            if c == -1 or tot < 2 or train_cls_counts[c] > 0:
+                continue
+            for donor in ("test", "val"):
+                donor_c = [q for q in split_qids[donor] if qid2cls[q] == c]
+                if donor_c:
+                    # Prefer moving lowest-degree node to preserve donor connectivity
+                    donor_c.sort(key=lambda q: instance_graph.degree(q) if q in instance_graph else 0)
+                    move_q = donor_c[0]
+                    split_qids[donor].remove(move_q)
+                    split_qids["train"].add(move_q)
+                    train_cls_counts[c] += 1
+                    break
+
+        train_instance_qids = split_qids["train"]
+        val_instance_qids = split_qids["val"]
+        test_instance_qids = split_qids["test"]
+
+        print(
+            f"Instance Nodes assigned - Train: {len(train_instance_qids)}, "
+            f"Val: {len(val_instance_qids)}, Test: {len(test_instance_qids)}"
+        )
+
         print("Exporting train split (global schema)...")
         self._export_split("train", None, train_instance_qids)
-        
+
         print("Exporting val split (global schema)...")
         self._export_split("val", None, val_instance_qids)
-        
+
         print("Exporting test split (global schema)...")
         self._export_split("test", None, test_instance_qids)
-        
+
         print("Done! Hybrid splits generated.")

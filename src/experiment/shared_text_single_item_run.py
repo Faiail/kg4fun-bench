@@ -4,8 +4,6 @@ from transformers import AutoTokenizer
 from src.data.utils import BatchKeys
 from src.models.utils import ReturnKeys
 from torch.utils.data import DataLoader
-from torchmetrics import MetricCollection
-from copy import deepcopy
 import torch
 
 
@@ -22,29 +20,18 @@ class SharedTextSingleItemRun(TrainingRun):
         self.tokenizer = AutoTokenizer.from_pretrained(**tokenizer_cfg)
         self.tokenizer_kwargs = tokenizer_parameters.get(ParameterKeys.KWARGS, dict())
 
-    def rebuild_metrics(self, num_classes: int) -> MetricCollection:
-        metric_parameters = deepcopy(self.parameters.get(ParameterKeys.METRICS))
-        for metric in metric_parameters:
-            if (
-                "num_classes"
-                in metric_parameters[metric].get(ParameterKeys.CFG, dict()).keys()
-            ):
-                metric_parameters[metric][ParameterKeys.CFG][
-                    "num_classes"
-                ] = num_classes
-        self.parameters[ParameterKeys.METRICS] = metric_parameters
-        self._init_metrics()
-
     def model_warmup(self, epoch: int) -> None:
         for p in self.model.parameters():
             p.requires_grad = True
         for p in self.model.encoder.parameters():
             p.requires_grad = False
         if hasattr(self.model.encoder, "encoder"):
-            for p in self.model.encoder.encoder.layer[-self.unfrozen_layers:].parameters():
+            for p in self.model.encoder.encoder.layer[
+                -self.unfrozen_layers :
+            ].parameters():
                 p.requires_grad = epoch > self.num_warmup_epochs
         else:
-            for p in self.model.encoder.layers[-self.unfrozen_layers:].parameters():
+            for p in self.model.encoder.layers[-self.unfrozen_layers :].parameters():
                 p.requires_grad = epoch > self.num_warmup_epochs
 
     def tokenize(self, text: str | list[str]) -> dict:
@@ -70,9 +57,9 @@ class SharedTextSingleItemRun(TrainingRun):
                 output_dict[ReturnKeys.INPUT],
                 output_dict[ReturnKeys.TARGET],
             )
-            labels = batch.get(
-                BatchKeys.GT, torch.arange(input_emb.size(0)).long()
-            ).to(self.device)
+            labels = batch.get(BatchKeys.GT, torch.arange(input_emb.size(0)).long()).to(
+                self.device
+            )
             loss = self.criterion(input_emb, target_emb, labels)
 
             loss.backward()
@@ -194,7 +181,10 @@ class SharedTextSingleItemRun(TrainingRun):
             )
             batch_predictions = [
                 (qid, self.test_loader.dataset.idx2cls_kb[x])
-                for (qid, x) in zip(qids.tolist() if isinstance(qids, torch.Tensor) else qids, scores.argmax(dim=1).tolist())
+                for (qid, x) in zip(
+                    qids.tolist() if isinstance(qids, torch.Tensor) else qids,
+                    scores.argmax(dim=1).tolist(),
+                )
             ]
             predictions.extend(batch_predictions)
             self.metrics.update(scores, gt)

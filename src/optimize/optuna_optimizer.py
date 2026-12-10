@@ -4,8 +4,11 @@ from src.utils import load_ruamel
 from src.utils.general import save_json
 from copy import deepcopy
 import src.experiment as experiment_pkg
+import gc
 import optuna
 import os
+import torch
+import traceback
 
 
 def set_nested_value(d: dict, path: str, value) -> None:
@@ -37,9 +40,11 @@ class OptunaOptimizer(HPOptimizer):
     def _init_study(self) -> None:
         study_parameters = self.parameters.get(ParameterKeys.STUDY)
         self.study_name = study_parameters.get(ParameterKeys.NAME)
-        storage = f"sqlite:///{self.study_name}.db"
+        storage = f"sqlite:///{os.path.join(self.out_dir, f'{self.study_name}.db')}"
         study_config = study_parameters.get(ParameterKeys.CFG, dict())
         self.n_trials = study_parameters.get(ParameterKeys.N_TRIALS)
+        self.patience = study_parameters.get("patience", None)
+        self.num_epochs = study_parameters.get("num_epochs", None)
         self.space = study_parameters.get(ParameterKeys.SPACE)
         self.study = optuna.create_study(
             study_name=self.study_name,
@@ -80,25 +85,63 @@ class OptunaOptimizer(HPOptimizer):
         run_parameters = load_ruamel(deepcopy(self.run_config_fname))
         for param_name, param_spec in self.space.items():
             sampled_value = self.sample_param(trial, param_name, param_spec)
-            target_path = param_spec.get("path", param_name)
-            set_nested_value(run_parameters, target_path, sampled_value)
-            run_parameters[ParameterKeys.GENERAL][
-                ParameterKeys.OUT_DIR
-            ] = f"{self.out_dir}/trial_{trial.number}"
-            run_parameters[ParameterKeys.EARLY_STOP][ParameterKeys.CFG]["patience"] = 5
+            if "paths" in param_spec:
+                for target_path in param_spec["paths"]:
+                    set_nested_value(run_parameters, target_path, sampled_value)
+            else:
+                target_path = param_spec.get("path", param_name)
+                set_nested_value(run_parameters, target_path, sampled_value)
 
+        run_parameters[ParameterKeys.GENERAL][
+            ParameterKeys.OUT_DIR
+        ] = f"{self.out_dir}/trial_{trial.number}"
+        if self.patience is not None:
+            run_parameters[ParameterKeys.EARLY_STOP][ParameterKeys.CFG][
+                "patience"
+            ] = self.patience
+        if self.num_epochs is not None:
+            run_parameters[ParameterKeys.GENERAL][
+                ParameterKeys.NUM_EPOCHS
+            ] = self.num_epochs
+
+        runner = None
         try:
             runner = experiment_pkg.__dict__[self.run_name](run_parameters)
             runner.launch()
             best_score = runner.early_stop.best_score
-            return float(best_score)
-        except:
+            return float(best_score) if best_score is not None else 0.0
+        except KeyboardInterrupt:
+            raise
+        except Exception:
+            print(f"[OptunaOptimizer] Trial {trial.number} failed:")
+            traceback.print_exc()
             return 0.0
+        finally:
+            if runner is not None:
+                del runner
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+
+    def _save_best_callback(self, study: optuna.Study, trial: optuna.Trial) -> None:
+        if study.best_trial is not None:
+            results = {
+                "best_trial": study.best_trial.number,
+                "best_value": study.best_value,
+                "best_params": study.best_params,
+            }
+            save_json(results, f"{self.out_dir}/best.json")
 
     def optimize(self) -> dict:
-        self.study.optimize(self.objective, n_trials=self.n_trials)
+        self.study.optimize(
+            self.objective,
+            n_trials=self.n_trials,
+            callbacks=[self._save_best_callback],
+        )
         results = {
+            "best_trial": self.study.best_trial.number,
             "best_value": self.study.best_value,
             "best_params": self.study.best_params,
         }
         save_json(results, f"{self.out_dir}/best.json")
+        return results
