@@ -30,3 +30,5 @@ class BatchKeys(StrEnum):
     LABEL = "label"
     DESCRIPTION = "description"
     FEATURES = "features"
+    GRAPH = "graph"
+    TEXT = "text"

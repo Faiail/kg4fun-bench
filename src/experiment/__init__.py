@@ -13,6 +13,8 @@ from .shared_hetero_graph_single_item_run import SharedHeteroGraphSingleItemRun
 from .shared_hetero_graph_complete_run import SharedHeteroGraphCompleteRun
 from .shared_homo_graph_single_item_run import SharedHomoGraphSingleItemRun
 from .shared_homo_graph_complete_run import SharedHomoGraphCompleteRun
+from .multimodal_homo_single_item_run import MultimodalHomoSingleItemRun
+from .multimodal_homo_complete_run import MultimodalHomoCompleteRun
 
 
 def run_experiment(parameters: dict, cls: str, seed: int) -> None:

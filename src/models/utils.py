@@ -12,3 +12,7 @@ class ReturnKeys(StrEnum):
     MASK = "mask"
     NODE = "node"
     EDGE = "edge"
+    FUSED = "fused"
+    TEXT = "text"
+    GRAPH = "graph"
+    GATE = "gate"
