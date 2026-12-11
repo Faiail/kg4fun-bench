@@ -1,0 +1,145 @@
+general:
+  out_dir: models/multimodal/edge/bienc_transformer/dataset2/inductive
+  pbar: true
+  num_epochs: 150
+  warmup: 7
+  aux_loss_weight: 0.25
+  use_amp: true
+  decoupled_backward: true
+  metric_mult: -1
+  metric_to_watch: f1
+  device: cuda
+  seed: 42
+data:
+  train:
+    name: MultimodalHomoEdgeDataset
+    config:
+      graph_name: HomoKG4FUNGraph
+      dataset: 
+        data/raw/kg4fun/dataset2/splits/inductive/train/graph/homo/input_kg/annotations/edge_annotations.csv
+      input_kg_params:
+        root: 
+          data/raw/kg4fun/dataset2/splits/inductive/train/graph/homo/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/train/graph/homo/schema
+        feat_root: bge_features
+  val:
+    name: ValMultimodalHomoEdgeDataset
+    config:
+      graph_name: HomoKG4FUNGraph
+      annotations: 
+        data/raw/kg4fun/dataset2/splits/inductive/val/graph/homo/input_kg/annotations/edge_annotations.csv
+      input_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/val/graph/homo/input_kg/entities/Edge.csv
+      schema_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/val/graph/homo/schema/entities/Edge.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/val/graph/homo/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/val/graph/homo/schema
+        feat_root: bge_features
+  test:
+    name: ValMultimodalHomoEdgeDataset
+    config:
+      graph_name: HomoKG4FUNGraph
+      annotations: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/homo/input_kg/annotations/edge_annotations.csv
+      input_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/homo/input_kg/entities/Edge.csv
+      schema_edge_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/homo/schema/entities/Edge.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/test/graph/homo/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/test/graph/homo/schema
+        feat_root: bge_features
+loader:
+  batch_size: 128
+  shuffle: true
+  drop_last: false
+  num_workers: 8
+model:
+  name: MultimodalBiEncoderHomoEdgeModel
+  config:
+    text_config:
+      bbone_config:
+        pretrained_model_name_or_path: BAAI/bge-base-en-v1.5
+      bbone_hidden_size: 768
+      final_hidden_size: 512
+    graph_config:
+      gnn_name: TransformerGNN
+      gnn_params:
+        in_channels: 768
+        hidden_channels: 768
+        out_channels: 768
+        num_layers: 2
+        dropout: 0.25
+        norm: LayerNorm
+        norm_kwargs:
+          mode: node
+        jk: max
+        edge_dim: 770
+        heads: 2
+        concat: false
+        beta: true
+      in_feat_dim: 768
+      residual_alpha: 0.3
+      edge_feat_dim: 768
+      edge_mlp_dropout: 0.2
+      rel_residual_alpha: 0.5
+    fusion_config:
+      gate_type: degree
+      init_bias: -2.0
+      init_deg_weight: 0.0
+      normalize_scores: false
+tokenizer:
+  config:
+    pretrained_model_name_or_path: BAAI/bge-base-en-v1.5
+  kwargs:
+    truncation: true
+    max_length: 512
+    return_tensors: pt
+    padding: true
+criterion:
+  name: InfoNCELoss
+  config:
+    temperature: 0.05
+    learnable: false
+optimizer:
+  name: AdamW
+  config:
+    lr: 5e-05
+    graph_lr: 0.0003
+    weight_decay: 0.0004
+early_stop:
+  name: EarlyStopping
+  config:
+    verbose: true
+    patience: 10
+    path: model.pt
+scheduler:
+  name: HuggingFaceCosineScheduler
+  config:
+    warmup_ratio: 0.11
+metrics:
+  precision:
+    name: Precision
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 294
+  recall:
+    name: Recall
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 294
+  f1:
+    name: F1Score
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 294
