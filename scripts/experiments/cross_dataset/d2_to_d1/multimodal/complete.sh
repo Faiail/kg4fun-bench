@@ -1,0 +1,10 @@
+#!/bin/bash
+set -e
+
+mkdir -p outs/experiments/cross_dataset/d2_to_d1/multimodal/complete
+echo "CROSS-DATASET D2_TO_D1 MULTIMODAL COMPLETE"
+
+condor_submit JobBatchName=cd_d2_to_d1_multimodal_complete_bienc_gine ./condor/launch ARGS="test --parameters=configs/experiment/cross_dataset/d2_to_d1/multimodal/complete/bienc_gine.yaml --cls MultimodalHomoCompleteRun" OUT="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/bienc_gine.out" ERR="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/bienc_gine.out" LOG="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/bienc_gine.log"
+condor_submit JobBatchName=cd_d2_to_d1_multimodal_complete_bienc_transformer ./condor/launch ARGS="test --parameters=configs/experiment/cross_dataset/d2_to_d1/multimodal/complete/bienc_transformer.yaml --cls MultimodalHomoCompleteRun" OUT="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/bienc_transformer.out" ERR="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/bienc_transformer.out" LOG="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/bienc_transformer.log"
+condor_submit JobBatchName=cd_d2_to_d1_multimodal_complete_cross_gine ./condor/launch ARGS="test --parameters=configs/experiment/cross_dataset/d2_to_d1/multimodal/complete/cross_gine.yaml --cls MultimodalHomoCompleteRun" OUT="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/cross_gine.out" ERR="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/cross_gine.out" LOG="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/cross_gine.log"
+condor_submit JobBatchName=cd_d2_to_d1_multimodal_complete_cross_transformer ./condor/launch ARGS="test --parameters=configs/experiment/cross_dataset/d2_to_d1/multimodal/complete/cross_transformer.yaml --cls MultimodalHomoCompleteRun" OUT="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/cross_transformer.out" ERR="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/cross_transformer.out" LOG="outs/experiments/cross_dataset/d2_to_d1/multimodal/complete/cross_transformer.log"

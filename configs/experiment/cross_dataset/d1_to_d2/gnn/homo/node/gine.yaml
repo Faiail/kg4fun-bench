@@ -1,0 +1,68 @@
+general:
+  out_dir: models/cross_dataset/d1_to_d2/gnn/homo/node/gine
+  pbar: true
+  device: cuda
+  seed: 42
+data:
+  test:
+    name: ValHomoGraphNodeDataset
+    config:
+      graph_name: HomoKG4FUNGraph
+      annotations: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/homo/input_kg/annotations/node_annotations.csv
+      input_node_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/homo/input_kg/entities/Node.csv
+      schema_node_mapping: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/graph/homo/schema/entities/Node.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/test/graph/homo/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset2/splits/inductive/test/graph/homo/schema
+        feat_root: bge_features
+loader:
+  batch_size: 512
+  shuffle: false
+  drop_last: false
+  num_workers: 8
+model:
+  name: SharedHomoGraphNodeModel
+  config:
+    gnn_name: GINE
+    gnn_params:
+      in_channels: 768
+      hidden_channels: 768
+      out_channels: 768
+      num_layers: 2
+      dropout: 0.2
+      norm: LayerNorm
+      norm_kwargs:
+        mode: node
+      jk: lstm
+      edge_dim: 770
+      train_eps: true
+    in_feat_dim: 768
+    residual_alpha: 0.2
+early_stop:
+  name: EarlyStopping
+  config:
+    path: models/gnn/homo/node/gine/dataset1/inductive/model.pt
+metrics:
+  precision:
+    name: Precision
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 20
+  recall:
+    name: Recall
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 20
+  f1:
+    name: F1Score
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 20

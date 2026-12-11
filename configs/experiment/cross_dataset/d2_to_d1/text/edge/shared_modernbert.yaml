@@ -1,0 +1,60 @@
+general:
+  out_dir: models/cross_dataset/d2_to_d1/text/edge/shared_modernbert
+  pbar: true
+  device: cuda
+  seed: 42
+data:
+  test:
+    name: ValTextEdgeDataset
+    config:
+      dataset: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/edges/edge_component_mapping.json
+      partition_dir: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/edges/partition
+      node_info: data/raw/kg4fun/dataset1/splits/inductive/test/node_info.json
+      input_edge_info: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/edges/edge_info.json
+      schema_edge_info: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/edge_types/summarization/qwen-8b/edge_type_info.json
+loader:
+  batch_size: 512
+  shuffle: false
+  drop_last: false
+  num_workers: 8
+model:
+  name: SharedTextEncoder
+  config:
+    bbone_config:
+      pretrained_model_name_or_path: answerdotai/ModernBERT-base
+    bbone_hidden_size: 768
+    final_hidden_size: 512
+tokenizer:
+  config:
+    pretrained_model_name_or_path: answerdotai/ModernBERT-base
+  kwargs:
+    truncation: true
+    return_tensors: pt
+    padding: true
+early_stop:
+  name: EarlyStopping
+  config:
+    path: models/text/edge/shared_modernbert/dataset2/inductive/model.pt
+metrics:
+  precision:
+    name: Precision
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 2
+  recall:
+    name: Recall
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 2
+  f1:
+    name: F1Score
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 2

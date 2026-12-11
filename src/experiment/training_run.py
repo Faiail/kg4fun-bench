@@ -11,6 +11,7 @@ import torch.optim.lr_scheduler as schedulers
 from torch_geometric.seed import seed_everything
 from .utils import ParameterKeys
 from torch.utils.data import Dataset, DataLoader
+from pathlib import Path
 import os
 import torch
 from tqdm import tqdm
@@ -18,6 +19,10 @@ from copy import deepcopy
 
 
 class TrainingRun(Run):
+    def __init__(self, parameters: dict, eval_only: bool = False) -> None:
+        self.eval_only = eval_only
+        super().__init__(parameters)
+
     def init(self):
         print("Init generals...")
         self._init_general()
@@ -31,15 +36,20 @@ class TrainingRun(Run):
         print("Init early stop...")
         self._init_early_stop()
         print("Done!")
-        print("Init Criterion...")
-        self._init_criterion()
-        print("Done!")
-        print("Init Optimizer...")
-        self._init_optimizer()
-        print("Done!")
-        print("Init scheduler...")
-        self._init_scheduler()
-        print("Done!")
+        if not self.eval_only:
+            print("Init Criterion...")
+            self._init_criterion()
+            print("Done!")
+            print("Init Optimizer...")
+            self._init_optimizer()
+            print("Done!")
+            print("Init scheduler...")
+            self._init_scheduler()
+            print("Done!")
+        else:
+            self.criterion = None
+            self.optimizer = None
+            self.scheduler = None
         print("Init metrics...")
         self._init_metrics()
         print("Done!")
@@ -55,8 +65,11 @@ class TrainingRun(Run):
         self.metric_mult = general_parameters.get(ParameterKeys.METRIC_MULT, 1)
         self.metric_to_watch = general_parameters.get(ParameterKeys.METRIC_TO_WATCH)
         self.device = general_parameters.get(ParameterKeys.DEVICE, "cpu")
-        self.seed = general_parameters.get(ParameterKeys.SEED, None)
-        seed_everything(self.seed)
+        self.seed = general_parameters.get(
+            ParameterKeys.SEED, self.parameters.get(ParameterKeys.SEED, None)
+        )
+        if self.seed is not None:
+            seed_everything(self.seed)
 
     def _init_dataset(self, dataset_params: dict = None) -> Dataset:
         if dataset_params is None:
@@ -67,21 +80,36 @@ class TrainingRun(Run):
 
     def _init_loaders(self):
         dataset_parameters = self.parameters.get(ParameterKeys.DATA)
-        train_dataset, val_dataset, test_dataset = (
-            self._init_dataset(dataset_parameters.get(ParameterKeys.TRAIN, None)),
-            self._init_dataset(dataset_parameters.get(ParameterKeys.VAL, None)),
-            self._init_dataset(dataset_parameters.get(ParameterKeys.TEST, None)),
+        if self.eval_only:
+            train_dataset, val_dataset = None, None
+        else:
+            train_dataset = self._init_dataset(
+                dataset_parameters.get(ParameterKeys.TRAIN, None)
+            )
+            val_dataset = self._init_dataset(
+                dataset_parameters.get(ParameterKeys.VAL, None)
+            )
+        test_dataset = self._init_dataset(
+            dataset_parameters.get(ParameterKeys.TEST, None)
         )
         loader_parameters = self.parameters.get(ParameterKeys.LOADER, dict())
-        self.train_loader = DataLoader(
-            dataset=train_dataset,
-            collate_fn=getattr(train_dataset, "collate_fn", None),
-            **loader_parameters,
+        self.train_loader = (
+            None
+            if train_dataset is None
+            else DataLoader(
+                dataset=train_dataset,
+                collate_fn=getattr(train_dataset, "collate_fn", None),
+                **loader_parameters,
+            )
         )
-        self.val_loader = DataLoader(
-            dataset=val_dataset,
-            collate_fn=getattr(val_dataset, "collate_fn", None),
-            **loader_parameters,
+        self.val_loader = (
+            None
+            if val_dataset is None
+            else DataLoader(
+                dataset=val_dataset,
+                collate_fn=getattr(val_dataset, "collate_fn", None),
+                **loader_parameters,
+            )
         )
         self.test_loader = (
             None
@@ -145,9 +173,19 @@ class TrainingRun(Run):
 
     def _init_early_stop(self):
         early_stop_parameters = self.parameters.get(ParameterKeys.EARLY_STOP, None)
+        if early_stop_parameters is None:
+            self.early_stop = None
+            return
         early_stop_name = early_stop_parameters.get(ParameterKeys.NAME)
-        early_stop_cfg = early_stop_parameters.get(ParameterKeys.CFG, {})
-        early_stop_cfg[ParameterKeys.BASE_PATH] = self.out_dir
+        early_stop_cfg = dict(early_stop_parameters.get(ParameterKeys.CFG, {}))
+        raw_path = early_stop_cfg.get("path", "checkpoint.pt")
+        # In eval_only mode, preserve explicit checkpoint paths (absolute or with a directory)
+        # instead of rebasing them under self.out_dir.
+        if not (
+            self.eval_only
+            and (Path(raw_path).is_absolute() or Path(raw_path).parent != Path("."))
+        ):
+            early_stop_cfg[ParameterKeys.BASE_PATH] = self.out_dir
         self.early_stop = early_stop_pkg.__dict__[early_stop_name](**early_stop_cfg)
 
     def _init_metrics(self):
@@ -232,6 +270,11 @@ class TrainingRun(Run):
     def test(self):
         raise NotImplementedError()
 
+    def _run_and_save_test(self):
+        test_metrics, inference = self.test()
+        save_json(test_metrics, f"{self.out_dir}/test_metrics.json")
+        save_json(inference, f"{self.out_dir}/inferece.json")
+
     def launch(self):
         print("Start experiment!")
         self.model = self.model.to(self.device)
@@ -243,6 +286,9 @@ class TrainingRun(Run):
             if self.trigger:
                 print(f"Early stopping at epoch {epoch}/{self.num_epochs}")
                 break
-        test_metrics, inference = self.test()
-        save_json(test_metrics, f"{self.out_dir}/test_metrics.json")
-        save_json(inference, f"{self.out_dir}/inferece.json")
+        self._run_and_save_test()
+
+    def launch_test(self):
+        print("Start test!")
+        self.model = self.model.to(self.device)
+        self._run_and_save_test()

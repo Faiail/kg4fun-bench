@@ -11,8 +11,9 @@ class SharedHeteroGraphSingleItemRun(TrainingRun):
     def _init_model(self):
         model_parameters = self.parameters.get(ParameterKeys.MODEL)
         model_name = model_parameters.get(ParameterKeys.NAME)
-        model_config = model_parameters.get(ParameterKeys.CFG, dict())
-        graphs = self.train_loader.dataset.get_graphs()
+        model_config = dict(model_parameters.get(ParameterKeys.CFG, dict()))
+        dataset = (self.train_loader or self.test_loader or self.val_loader).dataset
+        graphs = dataset.get_graphs()
 
         model_config.update(
             dict(
@@ -132,7 +133,9 @@ class SharedHeteroGraphSingleItemRun(TrainingRun):
     def test(self):
         if not self.test_loader:
             return {}
-        self.model.load_state_dict(torch.load(self.early_stop.path))
+        self.model.load_state_dict(
+            torch.load(self.early_stop.path, map_location=self.device)
+        )
         self.model = self.model.to(self.device)
         bar = self.get_bar(
             loader=self.test_loader,

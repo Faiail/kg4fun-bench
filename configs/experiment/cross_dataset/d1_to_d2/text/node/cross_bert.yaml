@@ -1,0 +1,56 @@
+general:
+  out_dir: models/cross_dataset/d1_to_d2/text/node/cross_bert
+  pbar: true
+  device: cuda
+  seed: 42
+data:
+  test:
+    name: TextNodeValDataset
+    config:
+      dataset: data/raw/kg4fun/dataset2/splits/inductive/test/nodes.json
+      node_info: data/raw/kg4fun/dataset2/splits/inductive/test/node_info.json
+      schema_info: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/node_types/summarization/qwen3-8b/node_type_info.json
+loader:
+  batch_size: 512
+  shuffle: false
+  drop_last: false
+  num_workers: 8
+model:
+  name: SharedCrossEncodedTextModel
+  config:
+    unit_type: TGLUCrossEncodingUnit
+    bbone_config:
+      pretrained_model_name_or_path: bert-base-uncased
+    bbone_hidden_size: 768
+    final_hidden_size: 128
+tokenizer:
+  config:
+    pretrained_model_name_or_path: bert-base-uncased
+  kwargs:
+    truncation: true
+    return_tensors: pt
+    padding: true
+early_stop:
+  name: EarlyStopping
+  config:
+    path: models/text/node/cross_bert/dataset1/inductive/model.pt
+metrics:
+  precision:
+    name: Precision
+    config:
+      num_classes: 2
+      average: macro
+      task: multiclass
+  recall:
+    name: Recall
+    config:
+      num_classes: 2
+      average: macro
+      task: multiclass
+  f1:
+    name: F1Score
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 2

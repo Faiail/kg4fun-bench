@@ -1,0 +1,104 @@
+general:
+  out_dir: models/cross_dataset/d2_to_d1/gnn/homo/complete/gat
+  pbar: true
+  device: cuda
+  seed: 42
+data:
+  test:
+    name: ValHomoGraphCompleteDataset
+    config:
+      graph_name: HomoKG4FUNGraph
+      node_annotations: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/input_kg/annotations/node_annotations.csv
+      edge_annotations: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/input_kg/annotations/edge_annotations.csv
+      edges: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/input_kg/links/edges.csv
+      input_node_mapping: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/input_kg/entities/Node.csv
+      input_edge_mapping: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/input_kg/entities/Edge.csv
+      schema_node_mapping: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/schema/entities/Node.csv
+      schema_edge_mapping: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/schema/entities/Edge.csv
+      input_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/inductive/test/graph/homo/schema
+        feat_root: bge_features
+loader:
+  batch_size: 512
+  shuffle: false
+  drop_last: false
+  num_workers: 8
+model:
+  name: SharedHomoGraphCompleteModel
+  config:
+    gnn_name: GAT
+    gnn_params:
+      in_channels: 768
+      hidden_channels: 768
+      out_channels: 768
+      num_layers: 2
+      dropout: 0.2
+      norm: LayerNorm
+      norm_kwargs:
+        mode: node
+      jk: lstm
+      edge_dim: 770
+      v2: true
+      heads: 2
+      concat: true
+      add_self_loops: false
+      residual: true
+      share_weights: false
+    in_feat_dim: 768
+    edge_feat_dim: 768
+    edge_mlp_dropout: 0.2
+    residual_alpha: 0.2
+    rel_residual_alpha: 0.5
+early_stop:
+  name: EarlyStopping
+  config:
+    path: models/gnn/homo/complete/gat/dataset2/inductive/model.pt
+metrics:
+  nodes:
+    precision:
+      name: Precision
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 84
+    recall:
+      name: Recall
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 84
+    f1:
+      name: F1Score
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 84
+  edges:
+    precision:
+      name: Precision
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 1009
+    recall:
+      name: Recall
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 1009
+    f1:
+      name: F1Score
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 1009
