@@ -38,6 +38,9 @@ class OntomapKG4FUNAlignmentProcessor:
         split_dir = os.path.dirname(node_types_path) if node_types_path else ""
         nodes_path = os.path.join(split_dir, "nodes.json")
         self.nodes_data = load_json(nodes_path) if os.path.exists(nodes_path) else []
+        self.use_nodes_instances = bool(
+            alignment_parameters.get("use_nodes_instances", False)
+        )
         self.connected_components = load_json(
             alignment_parameters.get(ParameterKeys.CONNECTED_COMPONENTS)
         )
@@ -92,6 +95,13 @@ class OntomapKG4FUNAlignmentProcessor:
         return positive_alignments + negative_alignments
 
     def get_positive_class_alignment(self):
+        if self.use_nodes_instances:
+            return [
+                (n["qid"], str(n["cls_idx"]), "yes")
+                for n in self.get_pbar(
+                    self.nodes_data, desc="Getting positive instance class alignment"
+                )
+            ]
         class_alignments = []
         for class_idx in self.get_pbar(
             self.get_schema_classes(), desc="Getting positive class alignment"
@@ -129,19 +139,32 @@ class OntomapKG4FUNAlignmentProcessor:
         return set(product(start_node_types, schema_node_types))
 
     def get_negative_class_alignment(self, positive_alignments):
-        # get all possibilities (set)
-        # get all positive alignments (set)
-        # get the differennce and sample
-        set_positive_alignments = set(map(lambda x: (x[0], x[1]), positive_alignments))
+        set_positive_alignments = set(map(lambda x: (str(x[0]), str(x[1])), positive_alignments))
+        target_k = (
+            self.num_class_negative
+            if self.num_class_negative > 0
+            else len(positive_alignments)
+        )
+        if self.use_nodes_instances:
+            start_qids = [n["qid"] for n in self.nodes_data]
+            schema_cls = self.get_schema_classes()
+            negatives = set()
+            while len(negatives) < target_k:
+                pair = (random.choice(start_qids), random.choice(schema_cls))
+                if pair not in set_positive_alignments:
+                    negatives.add(pair)
+            return [
+                (src, tgt, "no")
+                for src, tgt in self.get_pbar(
+                    negatives, desc="Getting negative instance class alignment"
+                )
+            ]
+
         set_comb_classes = self.get_comb_classes()
         negative_alignments = list(set_comb_classes - set_positive_alignments)
         negative_alignments = random.choices(
             negative_alignments,
-            k=(
-                self.num_class_negative
-                if self.num_class_negative > 0
-                else len(positive_alignments)
-            ),
+            k=target_k,
         )
         processed_negative_alignments = list()
         for negative_alignment in self.get_pbar(

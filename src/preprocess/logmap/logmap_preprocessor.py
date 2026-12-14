@@ -177,17 +177,31 @@ class LogMapPreprocessor:
             "comment": "A node which is out of domain and must be pruned.",
         }
 
-        pid_to_rel = {}
-        for idx, et in enumerate(edge_types_list):
-            pid = et[ParameterKeys.PID]
-            rel_id = f"rel_{idx}"
-            pid_to_rel[pid] = rel_id
-            
-            t_info = edge_info.get(pid, {})
-            target_properties[rel_id] = {
-                "label": t_info.get("itemLabel", ""),
-                "comment": t_info.get("itemDescription", "")
-            }
+        schema_edge_info_path = os.path.join(
+            self.data_dir,
+            ParameterKeys.EDGE_TYPES,
+            "summarization",
+            "qwen-8b",
+            f"{ParameterKeys.EDGE_TYPE_INFO}.json",
+        )
+        if os.path.exists(schema_edge_info_path):
+            schema_edge_items = load_json(schema_edge_info_path)
+            for item in schema_edge_items:
+                comp_idx = item.get("idx")
+                target_properties[f"rel_{comp_idx}"] = {
+                    "label": item.get("itemLabel", f"Relation {comp_idx}"),
+                    "comment": item.get("itemDescription", ""),
+                }
+        else:
+            for idx, et in enumerate(edge_types_list):
+                pid = et[ParameterKeys.PID]
+                rel_id = f"rel_{idx}"
+
+                t_info = edge_info.get(pid, {})
+                target_properties[rel_id] = {
+                    "label": t_info.get("itemLabel", ""),
+                    "comment": t_info.get("itemDescription", ""),
+                }
 
         # Add PruneEdge to target properties
         target_properties["rel_-1"] = {

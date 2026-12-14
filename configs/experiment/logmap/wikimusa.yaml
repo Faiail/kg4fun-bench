@@ -1,0 +1,11 @@
+general:
+  pbar: true
+  out_dir: models/wikimusa/logmap
+  seed: 42
+  config_name: logmap
+model:
+  encoder: apis/logmap/logmap-matcher.jar
+data:
+  input_kg: data/processed/logmap/kg4fun/wikimusa/source.rdf
+  schema: data/processed/logmap/kg4fun/wikimusa/target.rdf
+  alignment: data/processed/logmap/kg4fun/wikimusa/reference.rdf

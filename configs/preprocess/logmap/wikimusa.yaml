@@ -1,0 +1,4 @@
+general:
+  data_dir: data/raw/wikimusa
+  out_dir: data/processed/logmap/kg4fun/wikimusa
+  pbar: true

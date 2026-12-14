@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mkdir -p outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete
+echo "WIKIMUSA D2_TO_WIKIMUSA MULTIMODAL COMPLETE"
+
+condor_submit JobBatchName=wm_d2_to_wikimusa_multimodal_complete_bienc_gine ./condor/launch ARGS="test --parameters=configs/experiment/wikimusa/d2_to_wikimusa/multimodal/complete/bienc_gine.yaml --cls MultimodalHomoCompleteRun" OUT="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/bienc_gine.out" ERR="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/bienc_gine.out" LOG="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/bienc_gine.log"
+condor_submit JobBatchName=wm_d2_to_wikimusa_multimodal_complete_bienc_transformer ./condor/launch ARGS="test --parameters=configs/experiment/wikimusa/d2_to_wikimusa/multimodal/complete/bienc_transformer.yaml --cls MultimodalHomoCompleteRun" OUT="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/bienc_transformer.out" ERR="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/bienc_transformer.out" LOG="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/bienc_transformer.log"
+condor_submit JobBatchName=wm_d2_to_wikimusa_multimodal_complete_cross_gine ./condor/launch ARGS="test --parameters=configs/experiment/wikimusa/d2_to_wikimusa/multimodal/complete/cross_gine.yaml --cls MultimodalHomoCompleteRun" OUT="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/cross_gine.out" ERR="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/cross_gine.out" LOG="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/cross_gine.log"
+condor_submit JobBatchName=wm_d2_to_wikimusa_multimodal_complete_cross_transformer ./condor/launch ARGS="test --parameters=configs/experiment/wikimusa/d2_to_wikimusa/multimodal/complete/cross_transformer.yaml --cls MultimodalHomoCompleteRun" OUT="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/cross_transformer.out" ERR="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/cross_transformer.out" LOG="outs/experiments/wikimusa/d2_to_wikimusa/multimodal/complete/cross_transformer.log"

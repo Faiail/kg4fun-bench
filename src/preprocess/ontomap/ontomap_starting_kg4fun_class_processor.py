@@ -26,12 +26,28 @@ class OntomapStartingKG4FUNClassProcessor:
     def _init_data(self):
         dataset_parameters = self.parameters.get(ParameterKeys.DATA, dict())
         fname = dataset_parameters.get(ParameterKeys.NAME)
-        self.dataset = load_json(fname)
-
+        self.use_nodes_instances = bool(dataset_parameters.get("use_nodes_instances", False))
         split_dir = os.path.dirname(fname)
         self.node_types_path = os.path.join(split_dir, "node_types.json")
         self.node_info_path = os.path.join(split_dir, "node_info.json")
         self.nodes_path = os.path.join(split_dir, "nodes.json")
+
+        if self.use_nodes_instances:
+            nodes = load_json(self.nodes_path)
+            node_info = load_json(self.node_info_path) if os.path.exists(self.node_info_path) else {}
+            self.dataset = {}
+            self.additional_classes = {}
+            for n in nodes:
+                qid = n.get("qid")
+                if qid and qid not in self.dataset:
+                    info = node_info.get(qid, {})
+                    self.dataset[qid] = {
+                        ClassFields.LABEL: info.get("itemLabel", n.get("itemLabel", "")),
+                        ClassFields.DESCRIPTION: info.get("itemDescription", ""),
+                    }
+            return
+
+        self.dataset = load_json(fname)
 
         self.additional_classes = {}
         if os.path.exists(self.node_types_path):

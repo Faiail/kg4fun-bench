@@ -30,10 +30,10 @@ def compute_closed_world_macro_metrics(
         if not (tgt.startswith("cls_") or tgt.startswith("rel_")):
             tgt = f"cls_{tgt}" if src.startswith("Q") else f"rel_{tgt}"
 
-        if src.startswith("Q"):
-            node_gt[src] = tgt
-        else:
-            edge_gt[src] = tgt
+        target_gt = node_gt if src.startswith("Q") else edge_gt
+        default_prune = "cls_-1" if src.startswith("Q") else "rel_-1"
+        if src not in target_gt or target_gt[src] == default_prune:
+            target_gt[src] = tgt
 
     node_preds = {}
     edge_preds = {}
@@ -75,6 +75,10 @@ def compute_closed_world_macro_metrics(
                 y_pred.append(class_to_idx.get(predicted_cls, class_to_idx[default_prune_class]))
             else:
                 y_pred.append(class_to_idx[default_prune_class])
+
+        if num_classes <= 1:
+            correct = sum(p == t for p, t in zip(y_pred, y_true)) / max(len(y_true), 1)
+            return {"precision": correct, "recall": correct, "f1": correct}
 
         pred_t = torch.tensor(y_pred, dtype=torch.long)
         true_t = torch.tensor(y_true, dtype=torch.long)

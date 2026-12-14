@@ -1,0 +1,12 @@
+general:
+  out_dir: data/processed/kg4fun/wikimusa/alignment
+  pbar: true
+ontology:
+  input_kg: data/processed/kg4fun/wikimusa/input_kg/processed_ontology.json
+  schema: data/processed/kg4fun/wikimusa/schema/processed_ontology.json
+alignment:
+  node_types: data/raw/wikimusa/node_types.json
+  connected_components: data/raw/wikimusa/edges/connected_components.json
+  use_nodes_instances: true
+  num_class_negative: 0
+  num_rel_negative: 0

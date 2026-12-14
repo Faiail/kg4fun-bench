@@ -23,6 +23,8 @@ class OntomapStartingKG4FUNRelProcessor(OntomapStartingKG4FUNClassProcessor):
         self.edge_type_info = load_json(
             dataset_parameters.get(ParameterKeys.EDGE_TYPE_INFO)
         )
+        nti_path = dataset_parameters.get(ParameterKeys.NODE_TYPE_INFO)
+        self.node_type_info = load_json(nti_path) if nti_path else None
         if self.filtered:
             self.edge_types = [
                 edge_type for edge_type in self.edge_types if edge_type["target"] == "1"
@@ -48,15 +50,24 @@ class OntomapStartingKG4FUNRelProcessor(OntomapStartingKG4FUNClassProcessor):
     def get_class_qid(self, cls_idx: str):
         return list(filter(lambda x: x[1]["cls_idx"] == cls_idx, self.node_types.items()))[0][0]
 
+    def _get_schema_class_info(self, cls_idx: str) -> dict:
+        qid = self.get_class_qid(cls_idx)
+        matches = [info[qid] for info in self.input_ontology if qid in info]
+        if matches:
+            return matches[0]
+        if isinstance(self.node_type_info, dict) and qid in self.node_type_info:
+            info = self.node_type_info[qid]
+            return {
+                OntologyFields.LABEL: info.get(RelFields.ITEM_LABEL, qid),
+                OntologyFields.COMMENT: info.get(RelFields.ITEM_DESCRIPTION, ""),
+            }
+        raise KeyError(f"Schema class {qid} (cls_idx={cls_idx}) not found in input_ontology or node_type_info.")
+
     def get_class_label(self, cls_idx: str):
-        qid = self.get_class_qid(cls_idx)
-        class_info = [info for info in self.input_ontology if qid in info.keys()][0][qid]
-        return class_info.get(OntologyFields.LABEL)
-    
+        return self._get_schema_class_info(cls_idx).get(OntologyFields.LABEL)
+
     def get_class_description(self, cls_idx: str):
-        qid = self.get_class_qid(cls_idx)
-        class_info = [info for info in self.input_ontology if qid in info.keys()][0][qid]
-        return class_info.get(OntologyFields.COMMENT)
+        return self._get_schema_class_info(cls_idx).get(OntologyFields.COMMENT)
     
     def get_rel_label(self, pid: str):
         return self.edge_type_info.get(pid).get(RelFields.ITEM_LABEL, "")

@@ -1,0 +1,21 @@
+general:
+  root_dir: data/processed
+  out_dir: models/wikimusa/ontomap/lightweight
+  pbar: true
+approach: lightweight
+model:
+  name: SimpleFuzzySM
+  params:
+    fuzzy_sm_threshold: 0.9
+encoder:
+  approach: lightweight
+  encoder_id: label
+dataset:
+  tracks:
+  - kg4fun
+  tasks:
+  - wikimusa
+  load_from_json: false
+evaluation:
+  do_evaluation: true
+  llm_confidence_th: 0.7

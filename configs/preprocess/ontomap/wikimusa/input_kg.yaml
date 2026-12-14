@@ -1,0 +1,19 @@
+general:
+  out_dir: data/processed/kg4fun/wikimusa/input_kg
+class:
+  general:
+    out_dir: data/interim/kg4fun/wikimusa/input_kg
+    pbar: true
+  data:
+    name: data/raw/wikimusa/nodes.json
+    use_nodes_instances: true
+rel:
+  general:
+    out_dir: data/interim/kg4fun/wikimusa/input_kg
+    pbar: true
+  data:
+    name: data/interim/kg4fun/wikimusa/input_kg/processed_classes.json
+    node_types: data/raw/wikimusa/node_types.json
+    node_type_info: data/raw/wikimusa/node_type_info.json
+    edge_types: data/raw/wikimusa/edges/edge_types.json
+    edge_type_info: data/raw/wikimusa/edges/edge_info.json

@@ -1,0 +1,23 @@
+general:
+  root_dir: data/processed
+  out_dir: models/wikimusa/ontomap/retrieval
+  pbar: true
+  device: cuda
+approach: retrieval
+model:
+  name: BERTRetrieval
+  params:
+    top_k: 5
+    device: cuda
+encoder:
+  approach: lightweight
+  encoder_id: label
+dataset:
+  tracks:
+  - kg4fun
+  tasks:
+  - wikimusa
+  load_from_json: false
+evaluation:
+  do_evaluation: true
+  llm_confidence_th: 0.7

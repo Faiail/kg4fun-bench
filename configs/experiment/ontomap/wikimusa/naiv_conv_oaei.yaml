@@ -1,0 +1,29 @@
+general:
+  root_dir: data/processed
+  out_dir: models/wikimusa/ontomap/naiv_conv_oaei
+  pbar: true
+approach: naiv-conv-oaei
+model:
+  name: Mistral7B
+  params:
+    max_token_length: 5000
+    tokenizer_max_length: 4096
+    num_beams: 1
+    device: cuda
+    truncation: true
+    top_p: 0.95
+    temperature: 0.8
+    batch_size: 8
+    padding: max_length
+encoder:
+  approach: naiv-conv-oaei
+  encoder_id: iri-label
+dataset:
+  tracks:
+  - kg4fun
+  tasks:
+  - wikimusa
+  load_from_json: false
+evaluation:
+  do_evaluation: true
+  llm_confidence_th: 0.7

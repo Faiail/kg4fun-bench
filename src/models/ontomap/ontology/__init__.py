@@ -25,6 +25,7 @@ from src.models.ontomap.ontology.funneling import (
     KG4FunDataset1InductiveTestOMDataset,
     KG4FunDataset2HybridTestOMDataset,
     KG4FunDataset2InductiveTestOMDataset,
+    KG4FunWikimusaOMDataset,
 )
 from src.models.ontomap.ontology.mse import (
     MaterialInformationEMMOOMDataset,
@@ -64,6 +65,7 @@ ontology_matching = {
         KG4FunDataset1InductiveTestOMDataset,
     KG4FunDataset2HybridTestOMDataset,
     KG4FunDataset2InductiveTestOMDataset,
+    KG4FunWikimusaOMDataset,
     ],
     "funneling": [
         KG4FunDataset1OMDataset,
@@ -72,6 +74,7 @@ ontology_matching = {
         KG4FunDataset1InductiveTestOMDataset,
     KG4FunDataset2HybridTestOMDataset,
     KG4FunDataset2InductiveTestOMDataset,
+    KG4FunWikimusaOMDataset,
     ],
 }
 
