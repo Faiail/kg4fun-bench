@@ -229,6 +229,34 @@
                 "--cls",
                 "SharedHeteroGraphCompleteRun"
             ]
+        },
+        {
+            "name": "Onotomap Wikimusa",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "main.py",
+            "console": "integratedTerminal",
+            "args": [
+                "experiment",
+                "--parameters",
+                "configs/experiment/ontomap/wikimusa/lightweight.yaml",
+                "--cls",
+                "OntomapRun"
+            ]
+        },
+        {
+            "name": "Text Wikimusa",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "main.py",
+            "console": "integratedTerminal",
+            "args": [
+                "test",
+                "--parameters",
+                "configs/experiment/wikimusa/d1_to_wikimusa/text/node/cross_bert.yaml",
+                "--cls",
+                "SharedCrossTextSingleItemRun"
+            ]
         }
     ]
 }
