@@ -1,0 +1,77 @@
+general:
+  out_dir: models/cross_dataset/d2_to_d1/gnn/hetero/edge/shared_gat
+  pbar: true
+  device: cuda
+  seed: 42
+data:
+  test:
+    name: ValHeteroGraphNodeDataset
+    config:
+      graph_name: UnifiedHeteroKG4FUNGraph
+      annotations: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/graph/hetero/input_kg/annotations/edge_annotations.csv
+      input_node_mapping: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/graph/hetero/input_kg/entities/Edge.csv
+      schema_node_mapping: 
+        data/raw/kg4fun/dataset1/splits/inductive/test/graph/hetero/schema/entities/Relation.csv
+      input_kg_params:
+        root: 
+          data/raw/kg4fun/dataset1/splits/inductive/test/graph/hetero/input_kg
+        feat_root: bge_features
+      schema_kg_params:
+        root: data/raw/kg4fun/dataset1/splits/inductive/test/graph/hetero/schema
+        feat_root: bge_features
+loader:
+  batch_size: 512
+  shuffle: false
+  drop_last: false
+  num_workers: 8
+model:
+  name: SharedHeteroGraphModel
+  config:
+    gnn_name: GAT
+    gnn_params:
+      in_channels:
+      - -1
+      - -1
+      hidden_channels: 768
+      out_channels: 768
+      v2: true
+      num_layers: 2
+      dropout: 0.35
+      heads: 2
+      concat: true
+      add_self_loops: false
+      norm: LayerNorm
+      norm_kwargs:
+        mode: node
+      jk: lstm
+      residual: true
+      share_weights: true
+    input_kg_node_t: Edge
+    schema_kg_node_t: Edge
+    aggr: mean
+    residual_alpha: 0.1
+early_stop:
+  name: EarlyStopping
+  config:
+    path: models/gnn/hetero/edge/shared_gat/dataset2/inductive/model.pt
+metrics:
+  precision:
+    name: Precision
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 11066
+  recall:
+    name: Recall
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 11066
+  f1:
+    name: F1Score
+    config:
+      average: macro
+      task: multiclass
+      num_classes: 11066

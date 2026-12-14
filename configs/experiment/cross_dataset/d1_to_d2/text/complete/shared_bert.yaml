@@ -1,0 +1,82 @@
+general:
+  out_dir: models/cross_dataset/d1_to_d2/text/complete/shared_bert
+  pbar: true
+  device: cuda
+  seed: 42
+data:
+  test:
+    name: ValTextCompleteDataset
+    config:
+      dataset: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/edges/edge_component_mapping.json
+      partition_dir: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/edges/partition
+      node_info: data/raw/kg4fun/dataset2/splits/inductive/test/node_info.json
+      schema_node_info: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/node_types/summarization/qwen3-8b/node_type_info.json
+      input_edge_info: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/edges/edge_info.json
+      schema_edge_info: 
+        data/raw/kg4fun/dataset2/splits/inductive/test/edge_types/summarization/qwen-8b/edge_type_info.json
+loader:
+  batch_size: 512
+  shuffle: false
+  drop_last: false
+  num_workers: 8
+model:
+  name: SharedCompleteTextEncoder
+  config:
+    bbone_config:
+      pretrained_model_name_or_path: bert-base-uncased
+    bbone_hidden_size: 768
+    final_hidden_size: 512
+tokenizer:
+  config:
+    pretrained_model_name_or_path: bert-base-uncased
+  kwargs:
+    truncation: true
+    return_tensors: pt
+    padding: true
+early_stop:
+  name: EarlyStopping
+  config:
+    path: models/text/complete/shared_bert/dataset1/inductive/model.pt
+metrics:
+  nodes:
+    precision:
+      name: Precision
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 440
+    recall:
+      name: Recall
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 440
+    f1:
+      name: F1Score
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 440
+  edges:
+    precision:
+      name: Precision
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 440
+    recall:
+      name: Recall
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 440
+    f1:
+      name: F1Score
+      config:
+        average: macro
+        task: multiclass
+        num_classes: 440

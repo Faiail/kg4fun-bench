@@ -23,4 +23,17 @@ def run_experiment(parameters: dict, cls: str, seed: int) -> None:
     run_cls(parameters).launch()
 
 
-__all__ = ["Run", "OntomapRun", "LogmapRun", "ParameterKeys", "run_experiment"]
+def test_experiment(parameters: dict, cls: str, seed: int) -> None:
+    parameters[ParameterKeys.SEED] = seed
+    run_cls = globals()[cls]
+    run_cls(parameters, eval_only=True).launch_test()
+
+
+__all__ = [
+    "Run",
+    "OntomapRun",
+    "LogmapRun",
+    "ParameterKeys",
+    "run_experiment",
+    "test_experiment",
+]

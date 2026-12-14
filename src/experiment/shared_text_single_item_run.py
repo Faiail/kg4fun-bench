@@ -157,7 +157,9 @@ class SharedTextSingleItemRun(TrainingRun):
     def test(self):
         if not self.test_loader:
             return {}
-        self.model.load_state_dict(torch.load(self.early_stop.path))
+        self.model.load_state_dict(
+            torch.load(self.early_stop.path, map_location=self.device)
+        )
         self.model = self.model.to(self.device)
         bar = self.get_bar(
             loader=self.test_loader,

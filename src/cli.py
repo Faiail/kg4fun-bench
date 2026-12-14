@@ -29,6 +29,18 @@ def experiment(parameters, cls, seed):
     run_experiment(params_dict, cls, seed)
 
 
+@main.command("test")
+@click.option("--parameters", help="Path to the test parameters YAML file", required=True)
+@click.option("--cls", help="Run class to use (e.g. SharedTextSingleItemRun)", required=True)
+@click.option("--seed", help="Random seed", default=42, type=int, show_default=True)
+def test(parameters, cls, seed):
+    from src.experiment import test_experiment
+
+    params_dict = load_ruamel(parameters)
+    params_dict["config_name"] = Path(parameters).stem
+    test_experiment(params_dict, cls, seed)
+
+
 @main.command("optimize")
 @click.option("--parameters", help="Path to the experiment parameters YAML file", required=True)
 @click.option("--cls", help="Run class to use", show_default=True)
